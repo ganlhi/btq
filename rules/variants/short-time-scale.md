@@ -23,3 +23,5 @@ Apply all of the following:
 8. All crew tasks take **three times** as long.
 9. Multiply all Nationality Boarding Casualty Factors by **three**.
 10. A ship may not turn more than **50%** of its maximum turning points in any one movement segment.
+
+This variant may not be combined with house rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)).

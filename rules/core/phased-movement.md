@@ -51,4 +51,6 @@ Consequences:
 - The damage check is made immediately after a segment in which one side fires and the other cannot or does not (G.0).
 - Land guns in phases may fire every other phase, up to two shots per game turn ([special ordnance](special-ordnance.md)).
 
+House rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)) replaces the turning plans above.
+
 House rule D.6.8 (spilling the wind) modifies segment distances: see [movement house rules](../house-rules/movement.md#spilling-the-wind-and-heaving-to-d68).

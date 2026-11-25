@@ -42,6 +42,8 @@ Each time a Surrender Point is lost **due to hull damage**, the opposing player 
 | Rudder shot away | cut to 50% of normal | not allowed | only at a friendly port | −2 |
 | Wheel shot away | cut by 25% of normal | not allowed | at sea: 5 game turns (experienced crew), 10 game turns (inexperienced) | −1 |
 
+House rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)) replaces the turning-point cuts for ships under sail.
+
 ## Low fire going high (H.2, optional)
 
 When aiming at the enemy's hull, some hits go high and score against sails/masts instead.

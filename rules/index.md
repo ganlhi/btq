@@ -14,7 +14,7 @@ Age of Sail naval warfare rules for 1/1200 and 1/700 miniatures (Revolutionary a
 |---|---|---|
 | [`core/`](#core-rules) | The standard game: Barry J. Fox's rules, including the rules the source marks optional | core / optional |
 | [`variants/`](#variants) | Alternative modes that replace parts of the core game | variant |
-| [`house-rules/`](#house-rules) | Linus Spjutsberg's optional additions (2025 inline rules and 2026 Appendix Z) | house-rule |
+| [`house-rules/`](#house-rules) | Linus Spjutsberg's optional additions (2025 inline rules and 2026 Appendix Z), plus the user's own D.2.5 | house-rule |
 | [`tables/`](#reference-tables) | Large lookup tables used by the rules | reference |
 | [`data/`](#data) | Ship lists, orders of battle, scenarios, vessel types | data |
 | root | [Glossary](glossary.md), [play aids](play-aids.md), [source discrepancies](source-discrepancies.md) | reference |
@@ -69,7 +69,7 @@ Start with the [house rules overview and catalogue](house-rules/index.md).
 |---|---|---|
 | [Crew quality tiers](house-rules/crew-quality.md) | Crack / Untrained, officer casualties | Z.1 |
 | [Crew casualties and assignment](house-rules/crew-casualties-and-assignment.md) | crew damage scale, gun-crew and falling-mast casualties, undermanning, crew requirements | B.2.2.1, B.3, E.2.3, Z.2.4, Z.9, Z.13, P.4.1 |
-| [Movement](house-rules/movement.md) | in irons, spilling the wind, ramming | D.2.4, D.6.8, K.4 |
+| [Movement](house-rules/movement.md) | in irons, turning arcs, spilling the wind, ramming | D.2.4, D.2.5, D.6.8, K.4 |
 | [Sails and masts](house-rules/sails-and-masts.md) | speed loss, cascade, shot-type mast loss, weighted sail hits | D.1.4, Z.2.2, Z.3.2, Z.3.3 |
 | [Gunnery](house-rules/gunnery.md) | shot changes, partial broadsides, shot multipliers, double-shot limits, low fire going high, fouling | F.1.3, F.4, H.2.1, Z.2.1, Z.3, Z.8 |
 | [Wind gauge](house-rules/wind-gauge.md) | windward / leeward firing effects | Z.5 |
