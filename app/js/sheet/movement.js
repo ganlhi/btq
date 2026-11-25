@@ -1,0 +1,59 @@
+import { SPEED_CHARTS, WINDS } from '../tables.js';
+import { block, section, table, when } from './blocks.js';
+
+export function windSection() {
+  return section('Wind',
+    block('Points off the wind',
+      table(['Points', 'Sailing'], [
+        ['0–4', '**D** stopped: drifts downwind'],
+        ['5', 'Square rig **D**; fore-and-aft, lateen **B**'],
+        ['6–7', '**B** beating'],
+        ['8–9', '**RN** reaching'],
+        ['10–13', '**QR** quarter reaching'],
+        ['14–16', '**Ru** running'],
+      ])),
+    block('Strength and direction (d100)',
+      table(['Start', 'Slight', 'Light', 'Gentle', 'Mod.', 'Fresh'], [
+        ['d100', '1–20', '21–40', '41–60', '61–80', '81–100'],
+      ]),
+      'Start direction: 3 numbers per point clockwise from N; N, E, S, W get 4 (N 1–4, E 26–29, S 51–54, W 76–79).',
+      '**Every 10 turns:** strength 1–25 down, 76+ up. Direction 1–40 one point left, 61+ one point right.',
+      '**Calm:** all stop, no drift. **Gale:** unrated ships cannot fire; multi-deckers lose lower decks, two-deckers (4th+) their largest guns.'));
+}
+
+export function movementSection(ctx) {
+  const turnCost = ctx.has('D.2.1') ? '5% of speed {D.2.1}' : `${ctx.distance(15)} mm`;
+  return section('Movement',
+    block('Speed',
+      '**Max** = lower of chart × sails left ÷ total and 2 × last move; then minus turns.',
+      '**Min** = ½ last move.',
+      `**Turns:** ${turnCost} per point. At most 2 turns, within turning points. Pivot at the stern.`,
+      'Turn 1: 0 to chart max. From rest: up to ½ chart max.',
+      '**Full sail:** × 2.5; sail hits doubled; change takes 2 turns (inexp. 4). Not after losing a full mast.'),
+    block('Tacking',
+      'Beat one turn first (6–7 points; fore-and-aft 5), then turn max points into the wind each turn; cannot abandon.',
+      'Through the wind: move up to ½ beating speed.',
+      '**Not** with a mast section, rudder or wheel lost, or in Light breeze or less. Wearing is free.',
+      '**In irons:** decelerate fully; next turn must turn away from the wind.',
+      when(ctx.has('D.2.4'), '{D.2.4} Caught in irons: d100 1–30 lose a sail.')),
+    block('Phased (either player may call)',
+      '5 segments. No turn: move ÷ 5. Turn in 1: ÷ 4. In 2 (max): ÷ 3. No forward move in a turn segment.',
+      'Move, write fire intent, fire; damage takes effect at segment end. A battery fires again after 5 segments.',
+      when(ctx.has('D.6.8'),
+        '{D.6.8} Spill wind: move less in a segment; the new distance holds for the rest of the turn. Total at least ½ last move.')),
+    block('Collisions',
+      'Friendly, each ship: d100 1–25 5% hull; else fouled. Free on 26+ after 1 turn, automatic after 2.',
+      'Enemies foul: free only after boarding, taking the Bulwark, then cutting grapples.',
+      'Fouled speed: average of both, halved each turn, down to drift.',
+      `Line ahead under ${ctx.distance(10)} cm, if challenged: d100 1–35 follower loses bowsprit sail, leader takes ½ its SVN; else open to ${ctx.distance(10)} cm.`,
+      when(ctx.has('K.4'), '{K.4} Ramming: rammer 3% hull, target 8%; both foul.')));
+}
+
+export function speedSection(ctx) {
+  const header = ['', 'QR', 'Ru', 'RN', 'B', 'D'];
+  return section('Speed charts (mm, fighting sail)',
+    block('By analogy',
+      'Large frigate, razee: 4th rates (American: own chart). Hemena: 5th and 6th. Turuma: sloops. Udema: brigs. Pattamar, gunyawl: schooners.'),
+    SPEED_CHARTS.map((chart) => block(chart.title, table(header,
+      chart.rows.map((row, i) => [WINDS[i].replace(' breeze', ''), ...row.map(ctx.speed)])))));
+}

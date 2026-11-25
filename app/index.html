@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beat to Quarters – Quick reference builder</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/pdfmake.min.js"></script>
+  <script defer src="vendor/vfs_fonts.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Beat to Quarters – Quick reference</h1>
+      <p>Pick your optional rules, get an A5 PDF.</p>
+    </div>
+    <p id="status" role="status"></p>
+    <button id="download" type="button">Download PDF</button>
+  </header>
+  <main>
+    <form id="options" aria-label="Rules"></form>
+    <iframe id="preview" title="PDF preview"></iframe>
+  </main>
+</body>
+</html>
