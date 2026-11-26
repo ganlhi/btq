@@ -145,7 +145,7 @@ Use [turning arcs in phased movement](#turning-arcs-in-phased-movement): in a ph
 - **K.4.3** The target ship suffers **8%** hull damage.
 - **K.4.4** Both ships become fouled and follow the rules for belligerent ships running afoul (K.2.1, [collisions](../core/collisions.md#belligerent-ships-k2)).
 
-The source does not say what the percentages are of; hull damage percentages elsewhere are relative to the damaged ship's own HVN.
+The source does not say what the percentages are of. By decision (gap Q23, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source)) each is a percentage of the damaged ship's **own HVN**, as for every other hull damage percentage in the rules.
 
 ## Related
 

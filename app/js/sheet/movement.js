@@ -53,7 +53,7 @@ export function movementSection(ctx) {
       'Enemies foul: free only after boarding, taking the Bulwark, then cutting grapples.',
       'Fouled speed: average of both, halved each turn, down to drift.',
       `Line ahead under ${ctx.distance(10)} cm, if challenged: d100 1–35 follower loses bowsprit sail, leader takes ½ its SVN; else open to ${ctx.distance(10)} cm.`,
-      when(ctx.has('K.4'), '{K.4} Ramming: rammer 3% hull, target 8%; both foul.')));
+      when(ctx.has('K.4'), '{K.4} Ramming: rammer loses 3% of its own hull, target 8% of its own; both foul.')));
 }
 
 function phasedSplit(usesArcs, alwaysPhased) {

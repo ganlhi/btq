@@ -34,7 +34,7 @@ function sailBlock(ctx) {
     : 'Opponent d100 **1–35:** its mast section is lost too.';
   return block('Sails and masts',
     ctx.has('Z.3.3')
-      ? '{Z.3.3} Lost sail by weight: topgallant 3, topsail 2, course 1. List by weight; take entry ((d100 − 1) mod N) + 1.'
+      ? '{Z.3.3} Lost sail by weight: topgallant 3, topsail 2, any other sail 1. List by weight; take entry ((d100 − 1) mod N) + 1.'
       : 'Lost sail: random among those standing.',
     mastRoll,
     'Everything above a lost section falls.',
@@ -117,7 +117,7 @@ function standardFireBlock() {
 function enhancedFireBlocks() {
   return [
     block('Each turn {Z.11}',
-      'In order: spread, intensity, magazine, fire parties. 10% of crew per fire; each fire silences one gun per side. Turn 7: abandon ship.',
+      'In order: spread, intensity, magazine, fire parties. 10% of crew per fire; each fire silences one gun per side.',
       table(['Age', 'Intensity', 'Effect'], [
         ['1–2', 'Minor', '1 SP'],
         ['3–5', 'Major', '1 SP, 5% hull per turn'],

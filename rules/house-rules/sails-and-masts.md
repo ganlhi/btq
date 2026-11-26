@@ -48,7 +48,7 @@ When a sail loss is generated, choose which sail falls with weights instead of u
 | Topsails | ×2 |
 | Courses | ×1 |
 
-Procedure: list each remaining sail as many times as its weight, number the list 1–N, roll d100 and take entry `((roll − 1) mod N) + 1`. (Weights for jibs, drivers and other sails are not given.)
+Procedure: list each remaining sail as many times as its weight, number the list 1–N, roll d100 and take entry `((roll − 1) mod N) + 1`. The source gives no weight for jibs, drivers and other sails. By decision (gap Q17, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source)) every sail that is not a topgallant or a topsail weighs **×1**, like a course: jib, driver or spanker, staysails, lateen and fore-and-aft sails.
 
 ## Related
 

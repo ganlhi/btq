@@ -30,7 +30,14 @@ penalty = −15 × max(0, |rank_grappler − rank_target| − 1)
 
 Example: a 6th rate (rank 5) grapples a 3rd rate (rank 2): difference 3 → 2 ranks beyond the first → −30.
 
-The core grapple is automatic for ships heading the same way and d100 1–50 otherwise ([boarding](../core/boarding.md#grappling-i1)); how the penalty affects an automatic grapple is not stated.
+The core grapple is automatic for ships heading the same way and d100 1–50 otherwise ([boarding](../core/boarding.md#grappling-i1)); the source does not say how the penalty affects an automatic grapple. By decision (gap Q18, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source)) an automatic grapple counts as a chance of 100:
+
+```
+same heading:      success on d100 ≤ 100 + penalty   (no penalty: automatic, no roll)
+opposite heading:  success on d100 ≤ 50 + penalty
+```
+
+If the threshold is 0 or less the grapple cannot be attempted.
 
 ## Expanded boarding combat (Z.7)
 

@@ -41,6 +41,8 @@ Each stern rake additionally rolls d100:
 | 13–15 | Double gun dismount: lose 2 additional guns in the rear arc |
 | 16–100 | No catastrophic effect |
 
+**Rear arc** (decision on gap Q22, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source); the source does not define it): the two guns are taken from the stern chasers first. Each gun still owed comes from a broadside: roll port or starboard at random (50/50), then the gun type with the normal [gun-type roll](../core/ship-statistics.md#guns-and-the-gunnery-damage-number-b2) for that side.
+
 **Re-roll rule:** if the rolled effect is impossible (e.g. rudder already destroyed), re-roll up to 3 times. If all three re-rolls remain impossible, randomly select any remaining applicable effect; if none remain, skip the critical.
 
 Rudder and wheel effects are those of [special damage](../core/damage.md#special-damage-h19).

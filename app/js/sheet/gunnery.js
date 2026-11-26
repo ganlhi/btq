@@ -89,7 +89,7 @@ function rakeBlock(ctx) {
       ['1–5', 'Rudder destroyed (2 SP)'],
       ['6–8', 'Wheel destroyed (1 SP)'],
       ['9–12', 'Officer killed: quality −1 tier'],
-      ['13–15', '2 more guns lost, rear arc'],
+      ['13–15', '2 more guns lost: stern chasers, then a random broadside'],
     ]),
     'Impossible result: re-roll up to 3 times, then pick at random among those possible.',
     '**Each bow rake:** d100 1–3 lose the jib (or fore staysail).');

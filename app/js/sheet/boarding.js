@@ -5,7 +5,7 @@ export function boardingSection(ctx) {
   return section('Boarding',
     block('Grappling',
       `Within ${ctx.distance(20)} mm. Same heading: automatic. Opposite: d100 **1–50**.`,
-      when(ctx.has('Z.2.3'), '{Z.2.3} −15 per rank of difference beyond 1 (ranks: Classes).'),
+      when(ctx.has('Z.2.3'), '{Z.2.3} −15 per rank of difference beyond 1 (ranks: Classes). Same heading is then d100 ≤ 100 − penalty.'),
       'Cut grapples: d100 **1–30**, once per turn, not once the Bulwark is lost.'),
     block('Factor (d100, own nation; lower is better)', factorTable(ctx),
       ctx.has('Z.7') ? [] : coreModifiers(ctx),

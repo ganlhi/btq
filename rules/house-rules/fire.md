@@ -84,6 +84,14 @@ Each turn, for each active fire, roll d100:
 
 Regular firefighting still needs 10% of crew per active fire, separate from the organised party (Z.13.3).
 
+### Z.11 and the core fire rules
+
+The source does not say which core rules remain in force under Z.11. By decision (gaps Q19–Q21, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source)):
+
+- **L.2.3 does not apply.** The crew is not forced to abandon ship at the start of fire turn 7; the age of the fire already drives conflagration and the magazine roll.
+- **L.2.4 still applies.** For each active fire, whatever its age, the ship cannot fire one gun from each side.
+- **A magazine explosion (Z.11.3) has a blast.** Apply the core explosion rule ([L.3.3](../core/fire.md#fire-ships-l3)) to every ship within 15 cm.
+
 ## L.4 — Detailed fire mechanics (2025 text)
 
 **Superseded by Z.11 (decision DISC-21). Reference only, not in force.**
