@@ -23,6 +23,7 @@ export function windSection() {
 
 export function movementSection(ctx) {
   const usesArcs = ctx.has('D.2.5');
+  const alwaysPhased = ctx.has('D.6.9');
   const turnCost = ctx.has('D.2.1') ? '5% of speed {D.2.1}' : `${ctx.distance(15)} mm`;
   return section('Movement',
     block('Speed',
@@ -42,10 +43,8 @@ export function movementSection(ctx) {
       '**Not** with a mast section, rudder or wheel lost, or in Light breeze or less. Wearing is free.',
       '**In irons:** decelerate fully; next turn must turn away from the wind.',
       when(ctx.has('D.2.4'), '{D.2.4} Caught in irons: d100 1–30 lose a sail.')),
-    block('Phased (either player may call)',
-      usesArcs
-        ? '{D.2.5} 5 segments of move ÷ 5, largest first. Each: turn one way, then straight. Arc within the segment; if 1 point does not fit, it carries over.'
-        : '5 segments. No turn: move ÷ 5. Turn in 1: ÷ 4. In 2 (max): ÷ 3. No forward move in a turn segment.',
+    block(alwaysPhased ? 'Phased: every turn {D.6.9}' : 'Phased (either player may call)',
+      phasedSplit(usesArcs, alwaysPhased),
       'Move, write fire intent, fire; damage takes effect at segment end. A battery fires again after 5 segments.',
       when(ctx.has('D.6.8'),
         '{D.6.8} Spill wind: move less in a segment; the new distance holds for the rest of the turn. Total at least ½ last move.')),
@@ -55,6 +54,16 @@ export function movementSection(ctx) {
       'Fouled speed: average of both, halved each turn, down to drift.',
       `Line ahead under ${ctx.distance(10)} cm, if challenged: d100 1–35 follower loses bowsprit sail, leader takes ½ its SVN; else open to ${ctx.distance(10)} cm.`,
       when(ctx.has('K.4'), '{K.4} Ramming: rammer 3% hull, target 8%; both foul.')));
+}
+
+function phasedSplit(usesArcs, alwaysPhased) {
+  if (usesArcs) {
+    return '{D.2.5} 5 segments of move ÷ 5, largest first. Each: turn one way, then straight. Arc within the segment; if 1 point does not fit, it carries over.';
+  }
+  if (alwaysPhased) {
+    return '{D.6.9} 5 segments of move ÷ 5 (after turn penalty), largest first. Turns at the end of a segment; at most 2.';
+  }
+  return '5 segments. No turn: move ÷ 5. Turn in 1: ÷ 4. In 2 (max): ÷ 3. No forward move in a turn segment.';
 }
 
 function turningArcBlocks(ctx) {

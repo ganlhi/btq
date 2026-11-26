@@ -79,6 +79,7 @@ export const TOGGLE_GROUPS = [
       { id: 'D.2.4', name: 'In irons: 30% risk of losing a sail' },
       { id: 'D.2.5', name: 'Turning arcs', hint: 'Own house rule', forbiddenWith: 'P.5' },
       { id: 'D.6.8', name: 'Spilling the wind' },
+      { id: 'D.6.9', name: 'Always phased movement', hint: 'Own house rule' },
       { id: 'K.4', name: 'Ramming' },
     ],
   },

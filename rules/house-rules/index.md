@@ -11,7 +11,7 @@ Up: [index](../index.md)
 
 ## Status and precedence
 
-- All game design credit for the core rules belongs to Barry J. Fox (1981, with 2025 updates). House rules, except D.2.5 (the user's own addition), are Linus Spjutsberg's optional additions, marked 💀 / 🔥 / "HOUSE RULE" in the source.
+- All game design credit for the core rules belongs to Barry J. Fox (1981, with 2025 updates). House rules, except D.2.5 and D.6.9 (the user's own additions), are Linus Spjutsberg's optional additions, marked 💀 / 🔥 / "HOUSE RULE" in the source.
 - **All house rules are off by default.** Agree with your opponent before the game which are in force.
 - House rules layer on top of the core mechanics; they never replace a core rule unless explicitly stated.
 - Where Appendix Z (2026) expands a rule that already appears in the main text (E.2.3 falling-mast crew loss, L.4.3 magazine explosion, L.4.6 organised fire parties), **the Appendix Z version is canonical** and matches the companion app.
@@ -39,6 +39,7 @@ Enabled by default in the companion app and recommended for every house-ruled ma
 | D.2.4 | Stopped ships (in irons): default rule by decision DISC-02; only the 30% sail-loss roll is optional | adds to D.2 | [movement](movement.md#stopped-ships--in-irons-d24) |
 | D.2.5 | Turning arcs (user's own rule, not in the source) | replaces D.2.2, D.2.3, turning penalty and D.6 turn splits | [movement](movement.md#turning-arcs-d25) |
 | D.6.8 | Spilling the wind and heaving to | adds to D.6 | [movement](movement.md#spilling-the-wind-and-heaving-to-d68) |
+| D.6.9 | Always phased movement (user's own rule, not in the source) | replaces D.6.2 and the D.6.3–D.6.7 turn splits | [movement](movement.md#always-phased-movement-d69) |
 | E.2.3 | Crew loss due to mast damage | superseded by Z.2.4 | [crew casualties](crew-casualties-and-assignment.md#falling-mast-crew-casualties-e23--z24) |
 | F.1.3 | 1 turn to change shot; partial broadsides | adds to F.1 | [gunnery](gunnery.md#changing-shot-and-partial-broadsides-f13) |
 | F.4 💀 | Toned-down shot modifiers and ammunition limits | replaces F.4 modifier column | [gunnery](gunnery.md#rebalanced-shot-multipliers-f4--z3) |

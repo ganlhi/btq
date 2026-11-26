@@ -53,4 +53,6 @@ Consequences:
 
 House rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)) replaces the turning plans above.
 
+House rule D.6.9 ([always phased movement](../house-rules/movement.md#always-phased-movement-d69)) makes phased movement compulsory, splits every move ÷ 5 and puts core turns at the end of a phase.
+
 House rule D.6.8 (spilling the wind) modifies segment distances: see [movement house rules](../house-rules/movement.md#spilling-the-wind-and-heaving-to-d68).

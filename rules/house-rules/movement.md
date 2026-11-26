@@ -1,7 +1,7 @@
 ---
 title: House rules — movement
 layer: house-rule
-source_sections: [D.2.4, D.2.5 (user rule), D.6.8, K.4]
+source_sections: [D.2.4, D.2.5 (user rule), D.6.8, D.6.9 (user rule), K.4]
 pdf_pages: [14, 15, 37]
 ---
 
@@ -112,6 +112,31 @@ Under phased movement, a player may spill the wind from the sails during one of 
 - the ship may not end up moving less than its minimum distance for the turn (`last turn's movement ÷ 2`).
 
 Printed as "C.6.8".
+
+## Always phased movement (D.6.9)
+
+User's own house rule (2026-11-26), not in the source PDF. Every game turn is moved in five phases ([phased movement](../core/phased-movement.md)); nobody needs to call for it, and players may not return to unphased movement (this replaces D.6.2).
+
+- Each phase gets the total movement for the game turn ÷ 5. If it does not divide evenly, the largest values go in the first phases: 153 mm → 31, 31, 31, 30, 30.
+- The split is the same in every phase, turning or not. No phase is given over to turning (this replaces the `T` segments and the ÷ 4 and ÷ 3 splits of D.6.3–D.6.7).
+- Spilling the wind ([D.6.8](#spilling-the-wind-and-heaving-to-d68)), if in force, still changes the phase distance from the phase it is used in.
+
+### With the core turning rules
+
+- Turns are made at the **end** of a phase, after its movement.
+- The core limits are unchanged: turning points per game turn (D.2.1), at most two turns (D.2.3), and the per-point speed penalty, which is deducted before the total is divided by 5.
+
+Example: a ship chooses 153 mm for the game turn after its turning penalty and plans 3 points to starboard:
+
+1. move 31 mm, turn 2 points starboard
+2. move 31 mm
+3. move 31 mm
+4. move 30 mm, turn 1 point starboard
+5. move 30 mm
+
+### With turning arcs (D.2.5)
+
+Use [turning arcs in phased movement](#turning-arcs-in-phased-movement): in a phase where it turns, the ship **first** rides the arc in whole points without exceeding the phase's allowance, **then** goes straight for the rest of it.
 
 ## Ramming (K.4)
 
