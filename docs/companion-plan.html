@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BtQ Companion Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column for the plan; each mockup is a fixed iPad Mini landscape frame in its own scroller. */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --sunk:#e8ecf1; --ink:#18212f; --muted:#5b6472; --line:#d3d9e1;
+  --navy:#1d3557; --on-navy:#f2f5fa; --flag:#b9770e; --flag-soft:#fbefd5;
+  --red:#a4262c; --red-soft:#f8e1e2; --blue:#2b5c9e; --blue-soft:#deE8f6;
+  --ok:#2c7a4b; --ok-soft:#dff1e6; --bezel:#11161d;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10151c; --surface:#19212b; --sunk:#222c38; --ink:#e6ebf2; --muted:#9aa5b4; --line:#33404f;
+  --navy:#24426b; --on-navy:#f2f5fa; --flag:#e3a63a; --flag-soft:#3d3018;
+  --red:#e2757a; --red-soft:#3f2224; --blue:#7fa9e0; --blue-soft:#1e2f47;
+  --ok:#6cc08c; --ok-soft:#1c3526; --bezel:#05070a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151c; --surface:#19212b; --sunk:#222c38; --ink:#e6ebf2; --muted:#9aa5b4; --line:#33404f;
+  --navy:#24426b; --on-navy:#f2f5fa; --flag:#e3a63a; --flag-soft:#3d3018;
+  --red:#e2757a; --red-soft:#3f2224; --blue:#7fa9e0; --blue-soft:#1e2f47;
+  --ok:#6cc08c; --ok-soft:#1c3526; --bezel:#05070a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);padding-block:32px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.page{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+.prose{max-width:74ch}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:34px} h2{font-size:23px} h3{font-size:16px}
+p{margin:0} section{display:flex;flex-direction:column;gap:14px;min-width:0}
+.eyebrow{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--flag)}
+.lede{font-size:17px;color:var(--muted)}
+code,.id{font:12px var(--mono);background:var(--sunk);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.tw{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.box p,.box li{font-size:13.5px;color:var(--muted)} .box ol,.box ul{margin:0;padding-left:18px}
+.tag{font:600 10.5px var(--mono);padding:2px 6px;border-radius:4px;background:var(--flag-soft);color:var(--flag);align-self:flex-start}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px} .toc a{color:var(--blue)}
+figure{margin:0;display:flex;flex-direction:column;gap:10px} figcaption{font-size:13.5px;color:var(--muted);max-width:86ch}
+figcaption b{color:var(--ink)}
+.mw{overflow-x:auto;padding-bottom:6px}
+
+/* ---------- iPad Mini frame and app components (12px base) ---------- */
+.ipad{width:1000px;height:664px;background:var(--bezel);border-radius:26px;padding:14px;flex:none}
+.scr{height:100%;border-radius:13px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;font:12px/1.35 var(--body);color:var(--ink)}
+.scr *{min-width:0}
+.bar{background:var(--navy);color:var(--on-navy);display:flex;align-items:center;gap:12px;padding:8px 14px;flex:none}
+.bar b{font:600 14px var(--display)} .bar .sp{margin-left:auto}
+.bar .chip{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;font-size:11.5px;white-space:nowrap}
+.body{flex:1;display:flex;min-height:0}
+.rail{width:150px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.rail a{padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:500}
+.rail a.on{background:var(--sunk);color:var(--navy);font-weight:600}
+.col{flex:1;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.row{display:flex;gap:10px;align-items:center} .row.top{align-items:flex-start} .wrap{flex-wrap:wrap} .grow{flex:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.card.sel{border-color:var(--navy);box-shadow:inset 3px 0 0 var(--navy)}
+.h{font:600 13px var(--display)} .m{color:var(--muted)} .n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lbl{font:600 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:6px 11px;font:500 12px var(--body);white-space:nowrap;cursor:pointer}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:var(--on-navy);font-weight:600}
+.btn.flag{background:var(--flag-soft);border-color:var(--flag);color:var(--flag);font-weight:600}
+.btn:focus-visible,.inp:focus-visible{outline:2px solid var(--flag);outline-offset:1px}
+.pill{font:600 10px var(--mono);border-radius:999px;padding:2px 7px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.r{background:var(--red-soft);color:var(--red)} .pill.b{background:var(--blue-soft);color:var(--blue)}
+.pill.g{background:var(--ok-soft);color:var(--ok)} .pill.f{background:var(--flag-soft);color:var(--flag)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg span{padding:5px 9px;border-right:1px solid var(--line);white-space:nowrap} .seg span:last-child{border:0}
+.seg .on{background:var(--navy);color:var(--on-navy);font-weight:600}
+.inp{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 8px;font:12px var(--mono);width:64px}
+.fld{display:flex;flex-direction:column;gap:3px}
+.tog{width:28px;height:16px;border-radius:999px;background:var(--line);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--surface)}
+.tog.on{background:var(--ok)} .tog.on::after{left:14px}
+.track{height:8px;border-radius:4px;background:var(--sunk);position:relative;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:4px}
+.track.s i{background:var(--blue)} .track.c i{background:var(--flag)}
+.pips{display:flex;gap:3px} .pips i{width:11px;height:11px;border-radius:2px;border:1px solid var(--muted)} .pips i.x{background:var(--muted)}
+.calc{font:11.5px/1.6 var(--mono);background:var(--sunk);border-radius:6px;padding:8px 10px;white-space:pre-wrap}
+.calc b{color:var(--navy)} .scr .calc b{color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px} .kv span:nth-child(odd){color:var(--muted)}
+.t{width:100%;font-size:12px} .t th,.t td{padding:4px 6px}
+.sail{display:grid;grid-template-columns:repeat(4,1fr);gap:4px} .sail i{font:normal 10px var(--mono);border:1px solid var(--line);border-radius:4px;padding:4px 2px;text-align:center;background:var(--surface)}
+.sail i.x{background:var(--red-soft);color:var(--red);text-decoration:line-through}
+.step{display:flex;gap:8px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:var(--surface)}
+.step.cur{border-color:var(--flag);background:var(--flag-soft)} .step.todo{opacity:.6}
+.step .k{font:600 11px var(--mono);width:18px;flex:none}
+.foot{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:8px 14px;display:flex;gap:10px;align-items:center}
+</style>
+
+<div class="page">
+
+<header class="prose" style="display:flex;flex-direction:column;gap:12px">
+  <span class="eyebrow">Beat to Quarters · design plan</span>
+  <h1>A Battle Log on the iPad Mini</h1>
+  <p class="lede">A bookkeeping companion for the tabletop game. You move the models, measure, and decide. The app keeps every ship's log, tells you the limits, takes your dice (or rolls them), and shows its working with the rule IDs.</p>
+  <nav class="toc"><a href="#principles">Principles</a><a href="#map">App map</a><a href="#mockups">Mockups</a><a href="#turn">Turn flow</a><a href="#actions">Actions</a><a href="#usecases">Use cases</a><a href="#rules">House rules</a><a href="#build">Build</a><a href="#open">Rulings</a></nav>
+</header>
+
+<section id="principles">
+  <h2>What it is, and what it is not</h2>
+  <div class="grid">
+    <div class="box"><h3>Bookkeeper, not referee</h3><p>No map and no ship positions. Anything read off the table (range, points off the wind, arc, who is to windward) is entered by you. The app never decides what a ship does.</p></div>
+    <div class="box"><h3>Every number shows its working</h3><p>Each result expands into the formula, the values that went in, and the rule IDs (<span class="id">F.9</span>, <span class="id">G.1.3</span>), so you can check it against the wiki or overrule it.</p></div>
+    <div class="box"><h3>Your dice or its dice</h3><p>Every roll is a field you can type into and a Roll button beside it. Rolls that belong to the opponent are labelled so.</p></div>
+    <div class="box"><h3>Mistakes can be fixed</h3><p>Anything done in the current turn can be undone, and any value on a log can be adjusted by hand with a note. Both are written to the game log.</p></div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Decision</th><th>Your answer</th><th>Consequence</th></tr>
+    <tr><td>Table setup</td><td>One shared tablet, open</td><td>All ships of both sides on one screen. No hidden information, no pass-the-tablet step. Secret orders stay on paper.</td></tr>
+    <tr><td>Phased movement</td><td>D.6.9 always on</td><td>Every turn has five phases. It is part of the app, not a rule you can switch off, so there is one movement flow to build and learn.</td></tr>
+    <tr><td>Movement</td><td>Orders entered in the app</td><td>At the start of each turn every ship gets a movement order: the total distance, which the app splits into five phases, and, when turning arcs (D.2.5) are off, the turns placed in those phases. The phases then play back the orders.</td></tr>
+    <tr><td>Orders secrecy</td><td>Hidden until locked</td><td>A saved order shows only "Entered" until every order is locked, then all are revealed together. Everything else on the tablet stays open.</td></tr>
+    <tr><td>Heading</td><td>Tracked</td><td>Each ship has a heading in compass points, set at setup and updated by the turns you record. The app uses it to suggest the points off the wind and the point of sail, and to refresh them when the wind shifts. You can always overrule the suggestion. It is still not a position.</td></tr>
+    <tr><td>Platform</td><td>Web app (PWA)</td><td>Installed from Safari to the home screen, works offline, reuses the tables already transcribed in <code>app/js</code>.</td></tr>
+    <tr><td>Speed limit</td><td>Point of sail at the start of the turn</td><td>The maximum on the Orders screen comes from the heading the ship has when orders are written. A new point of sail applies from the next turn.</td></tr>
+    <tr><td>Turns under turning arcs</td><td>Not entered</td><td>With D.2.5 the order is the distance only. Arcs are handled on the table with the printed table; the app asks each ship's new heading once, at the end of the turn.</td></tr>
+    <tr><td>Task orders</td><td>In the hidden order</td><td>Full sail, tacking, anchor work, jury rig, fire fighting and wreckage are picked on the Orders screen and revealed with the movement.</td></tr>
+    <tr><td>Locked orders</td><td>Rules only</td><td>No free edit. Only spilling the wind and forced changes (stopped, drifting, collision, dismasting) alter a locked order.</td></tr>
+    <tr><td>Undo</td><td>Current turn only</td><td>Undo steps back as far as the start of the current turn. Earlier turns are corrected with "Adjust by hand".</td></tr>
+    <tr><td>Rules during a game</td><td>Locked at start</td><td>The rule set is fixed when turn 1 begins. To play on with other rules, duplicate the game.</td></tr>
+    <tr><td>0 Surrender Points</td><td>Prompt, Strike by default</td><td>A dialog says the ship must strike. "Fights on" covers scenario exceptions and is logged.</td></tr>
+    <tr><td>Lower-deck guns</td><td>Tick per gun group</td><td>Two- and three-deckers mark their lower-deck guns in the fleet editor; the fire sheet removes them in a gale, and to windward in a fresh breeze under Z.5.3.</td></tr>
+    <tr><td>Enhanced fire</td><td>Age only</td><td>Fires are numbered and carry an age. Spread adds one more fire. No sections.</td></tr>
+    <tr><td>Crew assignment</td><td>An option, off by default</td><td>M.2–M.5, P.4 and Z.9 sit in the rules picker like the house rules.</td></tr>
+    <tr><td>Build order</td><td>Oars, boats and tow last</td><td>Everything else follows the order core game, house rules, situational chapters, variants. See <a href="#build">Build</a>.</td></tr>
+    <tr><td>Orientation</td><td>Landscape only</td><td>Portrait shows a "rotate the tablet" notice.</td></tr>
+  </table></div>
+</section>
+
+<section id="map">
+  <h2>App map</h2>
+  <div class="tw"><table>
+    <tr><th>Area</th><th>Screen</th><th>What you do there</th></tr>
+    <tr><td rowspan="5"><b>Library</b><br>outside a game</td><td>Games</td><td>Create, continue, duplicate, export, delete games. Each row shows turn, wind, ships afloat, last played.</td></tr>
+    <tr><td>Fleet</td><td>Create and edit ship templates. Start from a ship-list row, a scenario ship, or blank. Derived stats update live.</td></tr>
+    <tr><td>Rules</td><td>The rules wiki, page by page, with its table of contents and links. Also opens over any game screen from the game bar; there, house-rule headings show whether the rule is applied.</td></tr>
+    <tr><td>Defaults</td><td>Your default house rules and choices. Same picker as the quick reference builder, with its presets and dependency checks.</td></tr>
+    <tr><td>Settings</td><td>Dice preference (virtual first or manual first), scale (1/1200 or 1/700), backup and restore.</td></tr>
+    <tr><td rowspan="2"><b>Setup</b></td><td>New game, 3 steps</td><td>Ships and sides (or a scenario) · rules (copied from your defaults, editable) · name of the game and of the sides, both proposed from the ships, then wind, each ship's starting heading and state.</td></tr>
+    <tr><td>Pre-battle summary</td><td>PVN per side, Surrender Point deductions (<span class="id">H.1.5</span>, <span class="id">H.1.6</span> or <span class="id">Z.12</span>), applied rules. Confirm to start turn 1.</td></tr>
+    <tr><td rowspan="5"><b>Game</b></td><td>Table</td><td>The home of a game: turn and phase tracker, wind, one card per ship, pending checks.</td></tr>
+    <tr><td>Orders</td><td>Opens at the start of each turn. One movement order per ship: distance, five-phase split, turns. Locked before phase 1.</td></tr>
+    <tr><td>Ship sheet</td><td>The Battle Log of one ship and the list of actions it can take now.</td></tr>
+    <tr><td>Action sheet</td><td>One resolver per action, always the same three parts: what you enter, the dice, the result with its working.</td></tr>
+    <tr><td>Log</td><td>Every event in order, filterable by ship, with undo back to the start of the current turn.</td></tr>
+  </table></div>
+</section>
+
+<section id="mockups">
+  <h2>Mockups</h2>
+  <p class="prose">iPad Mini, landscape (1133 × 744 pt), drawn at about 88%. Example game: HMS <i>Phoebe</i> (British 38) against the French frigates <i>Gloire</i> and <i>Bellone</i>, with turning arcs (<span class="id">D.2.5</span>) applied, except in the Orders mockup, which shows the core turning rules. Speeds, ranges and modifiers are the wiki's; the ships' details are examples.</p>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><b>Beat to Quarters</b><span class="sp chip">Offline · last backup 21 Nov</span></div>
+      <div class="body">
+        <div class="rail"><a class="on">Games</a><a>Fleet</a><a>Rules</a><a>Settings</a></div>
+        <div class="col" style="flex:1.3">
+          <div class="row"><span class="h grow">Games</span><span class="btn pri">New game</span></div>
+          <div class="card sel"><div class="row"><span class="h grow">Action off Lissa</span><span class="pill g">In progress</span></div>
+            <span class="m">Turn 7, phase 3 · Gentle breeze from NW · 3 ships afloat · played 24 Nov</span>
+            <div class="row"><span class="btn pri">Continue</span><span class="btn">Duplicate</span><span class="btn">Export</span><span class="grow"></span><span class="btn" style="color:var(--red)">Delete</span></div></div>
+          <div class="card"><div class="row"><span class="h grow">Solo test, two brigs</span><span class="pill g">In progress</span></div><span class="m">Turn 2, phase 1 · Light breeze from E · 2 ships afloat · played 9 Nov</span></div>
+          <div class="card"><div class="row"><span class="h grow">Shannon v Chesapeake</span><span class="pill">Finished</span></div><span class="m">11 turns · Chesapeake captured by boarding · played 2 Nov</span></div>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">Action off Lissa</span>
+          <div class="kv"><span>British</span><span>Phoebe · PVN 388,024</span><span>French</span><span>Gloire, Bellone · PVN 261,759</span><span>Started</span><span>16 Nov 2026</span></div>
+          <span class="lbl">Applied rules</span>
+          <div class="row wrap" style="gap:4px"><span class="pill f">D.2.5 Turning arcs</span><span class="pill f">D.6.8 Spilling the wind</span><span class="pill f">Z.2.1–Z.2.4</span><span class="pill f">B.3</span><span class="pill f">H.2.1</span></div>
+          <span class="lbl">Last events</span>
+          <span class="m">T7 ph2 · Phoebe fired starboard at Gloire, 326 hull<br>T7 ph2 · Gloire damage check: 3 SP, 7 guns, rudder<br>T7 ph3 · movement recorded for 3 ships</span>
+        </div>
+      </div>
+    </div></div></div>
+    <figcaption><b>Games.</b> Continue is one tap. Delete asks for confirmation inside the page and names the game. Duplicate copies a game at its current turn, useful to replay a decision. Export writes one game to a file as a backup.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><b>New game</b><span class="chip">1 Name</span><span class="chip">2 Ships</span><span class="chip" style="background:var(--flag);color:#fff">3 Rules</span><span class="chip">4 Wind</span><span class="sp btn">Back</span><span class="btn flag">Next</span></div>
+      <div class="body">
+        <div class="col" style="flex:1.5">
+          <div class="row"><span class="m grow">Copied from your defaults. Changes apply to this game only.</span><span class="seg"><span>Core only</span><span>Recommended</span><span class="on">My defaults</span></span></div>
+          <div class="card"><span class="lbl">Movement</span>
+            <div class="row"><span class="tog on"></span><span class="grow"><b>D.2.5</b> Turning arcs</span><span class="m">own house rule</span></div>
+            <div class="row"><span class="pill g">Always on</span><span class="grow"><b>D.6.9</b> Always phased movement</span><span class="m">built into the app</span></div>
+            <div class="row"><span class="tog on"></span><span class="grow"><b>D.6.8</b> Spilling the wind</span></div>
+            <div class="row"><span class="tog"></span><span class="grow"><b>K.4</b> Ramming</span></div></div>
+          <div class="card"><span class="lbl">Gunnery</span>
+            <div class="row"><span class="tog on"></span><span class="grow"><b>Z.6</b> Enhanced raking</span><span class="pill f">Changed for this game</span></div>
+            <div class="row"><span class="tog"></span><span class="grow"><b>Z.5</b> Wind-gauge effects</span></div>
+            <div class="row"><span class="tog"></span><span class="grow"><b>Z.8</b> Gun fouling</span></div>
+            <div class="row"><span class="grow">Low fire going high</span><span class="seg"><span>Not used</span><span>H.2 (d6)</span><span class="on">H.2.1 (d100)</span></span></div></div>
+          <div class="card"><span class="lbl">Crew</span>
+            <div class="row"><span class="tog"></span><span class="grow"><b>M</b> Crew assignment</span></div>
+            <div class="row" style="opacity:.55"><span class="tog"></span><span class="grow"><b>Z.9</b> Undermanning sliding scale</span><span class="m">Needs Crew assignment</span></div>
+            <div class="row"><span class="tog on"></span><span class="grow"><b>Z.1</b> Crack and Untrained crews</span><span class="pill f">Changed for this game</span></div></div>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">This game</span>
+          <div class="kv"><span>Period</span><span>Napoleonic</span><span>Gunnery</span><span>Ship to ship</span><span>Turn</span><span>4½ minutes</span><span>Distances</span><span>1/1200</span></div>
+          <span class="lbl">Differs from your defaults</span>
+          <span>+ Z.6 Enhanced raking<br>+ Z.1 Crack and Untrained crews</span>
+          <span class="btn" style="align-self:flex-start">Reset to my defaults</span>
+          <span class="lbl">Why a rule is greyed</span>
+          <span class="m">A rule that needs another, has no effect with another, or cannot be combined with it, says so on its row. D.2.5 cannot be combined with the 1½-minute turn.</span>
+        </div>
+      </div>
+    </div></div></div>
+    <figcaption><b>New game, step 3.</b> The Rules screen in the library is the same picker without the "changed" markers. The rule set is locked when turn 1 begins: it cannot be changed during the game, and editing your defaults later never changes a game in progress.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><b>Fleet</b><span class="sp btn">From ship list…</span><span class="btn flag">New ship</span></div>
+      <div class="body">
+        <div class="rail" style="width:190px"><span class="lbl" style="padding:6px 10px">Great Britain</span><a class="on">Phoebe · 5th rate 38</a><a>Amphion · 5th rate 32</a><a>Weazel · brig 18</a><span class="lbl" style="padding:6px 10px">France</span><a>Gloire · 5th rate 40</a><a>Bellone · 5th rate 44</a></div>
+        <div class="col" style="flex:1.4">
+          <div class="row wrap">
+            <label class="fld"><span class="lbl">Name</span><input class="inp" style="width:120px" id="f-name" value="Phoebe"></label>
+            <label class="fld"><span class="lbl">Nation and period</span><span class="inp" style="width:210px">Great Britain, Royal Navy 1775–1815</span></label>
+            <label class="fld"><span class="lbl">Class</span><span class="inp" style="width:110px">5th rate</span></label>
+          </div>
+          <div class="row wrap">
+            <label class="fld"><span class="lbl">Tonnage</span><span class="inp">1066</span></label>
+            <label class="fld"><span class="lbl">Crew</span><span class="inp">284</span></label>
+            <label class="fld"><span class="lbl">Quality</span><span class="seg"><span>Crack</span><span class="on">Experienced</span><span>Inexp.</span><span>Untrained</span></span></label>
+            <label class="fld"><span class="lbl">Soldiers</span><span class="inp">12%</span></label>
+          </div>
+          <div class="card"><span class="lbl">Armament</span>
+            <table class="t"><tr><th>Count</th><th>Calibre</th><th>Type</th><th>Position</th><th>Per side</th></tr>
+              <tr><td class="n">28</td><td class="n">18#</td><td>Long gun</td><td>Broadside</td><td class="n">14 + 14</td></tr>
+              <tr><td class="n">14</td><td class="n">32#c</td><td>Carronade</td><td>Broadside</td><td class="n">7 + 7</td></tr>
+              <tr><td class="n">2</td><td class="n">9#</td><td>Long gun</td><td>Bow chasers</td><td class="n">2</td></tr>
+              <tr><td class="n">2</td><td class="n">9#</td><td>Long gun</td><td>Stern chasers</td><td class="n">2</td></tr></table>
+            <span class="btn" style="align-self:flex-start">Add gun group</span></div>
+          <span class="m">Sail plan: 10 sails on 3 masts and bowsprit (from class, editable).</span>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">Derived, tap for the formula</span>
+          <div class="kv n"><span>HVN</span><span>2132</span><span>GDN</span><span>46</span><span>SVN</span><span>164</span><span>NGM</span><span>1.00</span><span>PVN</span><span>388,024</span><span>Agility</span><span>8 points</span><span>Speed chart</span><span>5th and 6th rates</span></div>
+          <div class="calc"><b>GDN</b> = HVN ÷ guns        B.2.1
+    = 2132 ÷ 46 = 46.3 → 46
+<b>PVN</b> = round(Σ broadside × NGM) × tons   B.5.1
+    = round((14×18 + 7×16) × 1.00) × 1066
+    = 364 × 1066 = 388,024</div>
+          <span class="m">Used in 1 game. Editing this template does not change ships already in a game.</span>
+        </div>
+      </div>
+    </div></div></div>
+    <figcaption><b>Fleet manager.</b> Two- and three-deckers get a "lower deck" tick on each gun group. "From ship list" prefills a ship from the wiki's lists (R.1–R.16, U.4) or a scenario; you add the name. PVN is always recomputed with the current modifier (DISC-17), never taken from the printed lists.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><b>Turn 7</b><span class="seg" style="color:var(--ink)"><span>1</span><span>2</span><span class="on">Phase 3</span><span>4</span><span>5</span></span><span class="chip">Gentle breeze from NW · next check turn 11</span><span class="sp btn">Log</span><span class="btn">Undo</span></div>
+      <div class="body">
+        <div class="col">
+          <div class="row"><span class="pill r">British</span><span class="m">PVN 388,024</span></div>
+          <div class="card sel"><div class="row"><span class="h grow">Phoebe</span><span class="m">5th rate 38</span><span class="pill g">Active</span></div>
+            <div class="row"><span class="lbl" style="width:34px">Hull</span><div class="track grow"><i style="width:4%"></i></div><span class="n">4%</span></div>
+            <div class="row"><span class="lbl" style="width:34px">Sails</span><span class="n grow">10 / 10</span><span class="lbl">Crew</span><span class="n">275</span></div>
+            <div class="row"><span class="lbl" style="width:34px">SP</span><span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="n m">10 / 10</span></div>
+            <div class="row wrap" style="gap:4px"><span class="pill">Quarter reaching · 60 mm this phase</span><span class="pill f">Stbd fired ph 2 · ready T8 ph 2</span><span class="pill g">Port ready</span></div>
+            <div class="row"><span class="btn pri">Move</span><span class="btn">Fire</span><span class="btn">More…</span></div></div>
+          <span class="m">Tap a card for the full Battle Log. The buttons on a card are the actions that make sense in the current step.</span>
+        </div>
+        <div class="col">
+          <div class="row"><span class="pill b">French</span><span class="m">PVN 261,759</span></div>
+          <div class="card"><div class="row"><span class="h grow">Gloire</span><span class="m">5th rate 40</span><span class="pill g">Active</span></div>
+            <div class="row"><span class="lbl" style="width:34px">Hull</span><div class="track grow"><i style="width:23%"></i></div><span class="n">23%</span></div>
+            <div class="row"><span class="lbl" style="width:34px">Sails</span><span class="n grow">10 / 10</span><span class="lbl">Crew</span><span class="n">230</span></div>
+            <div class="row"><span class="lbl" style="width:34px">SP</span><span class="pips"><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="n m">4 / 10</span></div>
+            <div class="row wrap" style="gap:4px"><span class="pill r">Rudder shot away</span><span class="pill">Reaching · 48 mm</span><span class="pill g">Both sides ready</span></div>
+            <div class="row"><span class="btn pri">Move</span><span class="btn">Fire</span><span class="btn">More…</span></div></div>
+          <div class="card"><div class="row"><span class="h grow">Bellone</span><span class="m">5th rate 44</span><span class="pill g">Active</span></div>
+            <div class="row"><span class="lbl" style="width:34px">Hull</span><div class="track grow"><i style="width:0"></i></div><span class="n">0%</span></div>
+            <div class="row"><span class="lbl" style="width:34px">Sails</span><span class="n grow">9 / 10</span><span class="lbl">Crew</span><span class="n">330</span></div>
+            <div class="row"><span class="lbl" style="width:34px">SP</span><span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="n m">10 / 10</span></div>
+            <div class="row wrap" style="gap:4px"><span class="pill">Beating · 34 mm</span><span class="pill f">Changing to full sail · 2 turns left</span></div></div>
+        </div>
+      </div>
+      <div class="foot"><span class="seg"><span class="on">Move</span><span>Grapple · wreckage</span><span>Fire</span><span>Damage check</span></span><span class="m grow">Phase 3: 1 of 3 ships has its move recorded.</span><span class="btn flag">Next step</span></div>
+    </div></div></div>
+    <figcaption><b>Game table.</b> The top bar is the turn sequence: turn, phase, wind. The bottom bar is the step inside the phase. "Next step" never blocks: it warns about what is pending (a ship without a recorded move, a hit ship without a damage check) and lets you go on. Status pills carry the timers the paper log makes you remember: when a battery may fire again, how long a sail change still takes.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><span class="btn">‹ Table</span><b>Gloire</b><span class="chip">French · 5th rate 40 · Inexperienced · NGM 0.58</span><span class="sp chip">T7 ph 3</span></div>
+      <div class="body">
+        <div class="col" style="flex:1.25">
+          <div class="card">
+            <div class="row"><span class="lbl" style="width:40px">Hull</span><div class="track grow"><i style="width:23.4%"></i></div><span class="n">446 / 1902 · 23%</span></div>
+            <div class="row"><span class="lbl" style="width:40px">Sails</span><div class="track s grow"><i style="width:8%"></i></div><span class="n">112 · next sail at 146</span></div>
+            <div class="row"><span class="lbl" style="width:40px">Crew</span><div class="track c grow"><i style="width:23.4%"></i></div><span class="n">230 of 300 fit</span></div>
+            <div class="row"><span class="lbl" style="width:40px">SP</span><span class="pips"><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i class="x"></i><i></i><i></i><i></i><i></i></span><span class="m grow">4 left · hull −4, rudder −2</span></div>
+            <span class="m n">Next: gun at 480 · SP at 476 (25%) · sinking at 1522 (80%)</span></div>
+          <div class="row top">
+            <div class="card grow"><span class="lbl">Guns standing / mounted</span>
+              <table class="t n"><tr><th></th><th>12#</th><th>6#</th><th>36#c</th><th>Shot</th></tr>
+                <tr><td>Port</td><td>8 / 13</td><td>2 / 5</td><td>1 / 2</td><td>Ball</td></tr>
+                <tr><td>Starboard</td><td>13 / 13</td><td>5 / 5</td><td>2 / 2</td><td>Ball</td></tr></table>
+              <span class="m">No chasers. Port last fired T6 ph 4.</span></div>
+            <div class="card" style="width:200px"><span class="lbl">Sails and masts</span>
+              <div class="sail"><i>Jib</i><i>F tg</i><i>M tg</i><i>Mz tg</i><i></i><i>F top</i><i>M top</i><i>Mz top</i><i></i><i>F crs</i><i>M crs</i><i>Driver</i></div>
+              <span class="m">10 of 10 standing. Fighting sail.</span></div>
+          </div>
+          <div class="card"><span class="lbl">Conditions</span><div class="row wrap" style="gap:4px"><span class="pill r">Rudder shot away · no tacking · radius +1 step</span><span class="pill">Last move 240 mm</span><span class="pill">Agility 8</span></div></div>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">This step</span>
+          <div class="row wrap"><span class="btn pri">Move</span><span class="btn">Change to full sail</span><span class="btn">Tack</span></div>
+          <span class="lbl">Any time it applies</span>
+          <div class="row wrap"><span class="btn">Fire</span><span class="btn">Grapple</span><span class="btn">Cut grapples</span><span class="btn">Board</span><span class="btn">Collision</span><span class="btn">Fight fire</span><span class="btn">Clear wreckage</span><span class="btn">Jury rig</span><span class="btn">Anchor…</span><span class="btn">Boats and tow…</span></div>
+          <span class="lbl">Status</span>
+          <div class="row wrap"><span class="btn">Strike colours</span><span class="btn">Adjust by hand…</span></div>
+          <span class="lbl">This ship's log</span>
+          <span class="m">T7 ph2 · Hit by Phoebe: 326 hull (port)<br>T7 ph2 · 7 guns lost, port<br>T7 ph2 · Special damage 03: rudder shot away<br>T6 ph4 · Fired port at Phoebe: 84 hull<br>T5 ph1 · Hit by Phoebe: 112 sail</span>
+        </div>
+      </div>
+    </div></div></div>
+    <figcaption><b>Ship sheet.</b> The paper Battle Log, with the next thresholds spelled out. Actions are grouped by when they apply but never hidden: the rules let odd things happen out of order, and the app should not stand in the way. "Tack" is disabled here with the reason shown on tap (rudder shot away, D.3). "Adjust by hand" edits any figure with a note.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><span class="btn">Cancel</span><b>Phoebe fires</b><span class="chip">Starboard broadside → Gloire</span><span class="sp chip">T7 ph 2</span></div>
+      <div class="body">
+        <div class="col" style="flex:.95">
+          <span class="lbl">1 · Declare (before measuring, F.1.1)</span>
+          <div class="row wrap"><span class="seg"><span>Port</span><span class="on">Starboard</span><span>Bow</span><span>Stern</span></span><span class="seg"><span>High</span><span class="on">Low</span></span></div>
+          <div class="row wrap"><span class="seg"><span class="on">Ball</span><span>Double</span><span>Dismantling</span><span>Grape</span><span>Canister</span></span></div>
+          <span class="lbl">2 · Measure</span>
+          <div class="row wrap"><label class="fld"><span class="lbl">Range, cm</span><span class="inp">12</span></label><label class="fld"><span class="lbl">Target side hit</span><span class="seg"><span class="on">Port</span><span>Stbd</span><span>Bow</span><span>Stern</span></span></label></div>
+          <div class="row wrap"><label class="fld"><span class="lbl">Rake</span><span class="seg"><span class="on">None</span><span>Bow</span><span>Stern</span></span></label>
+            <label class="row" style="gap:6px"><input type="checkbox" id="g-init"> First broadside of the game (+50, F.3.1)</label></div>
+          <span class="m">Target in the six-point arc? You check on the table; the app only reminds you (F.2.4).</span>
+          <span class="lbl">3 · Dice, one d100 per battery</span>
+          <div class="row"><span class="grow">14 × 18# · Close</span><input class="inp" id="g-r1" inputmode="numeric" value="62" aria-label="Roll for the 18-pounders"><button class="btn" id="g-b1">Roll</button></div>
+          <div class="row"><span class="grow">7 × 32#c · Close</span><input class="inp" id="g-r2" inputmode="numeric" value="38" aria-label="Roll for the carronades"><button class="btn" id="g-b2">Roll</button></div>
+          <button class="btn" id="g-all" style="align-self:flex-start">Roll all</button>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">Result</span>
+          <div class="row"><span class="h grow" id="g-total">326 hull damage to Gloire</span><span class="pill r">Hull column</span></div>
+          <div class="calc" id="g-calc"></div>
+          <span class="m">Low fire going high (H.2.1) is rolled in the damage check, once for the broadside.</span>
+          <span class="grow"></span>
+          <div class="row"><span class="m grow">Starboard battery will be ready again in turn 8, phase 2 (F.2.2).</span><span class="btn flag">Record fire</span></div>
+        </div>
+      </div>
+    </div></div></div>
+    <figcaption><b>Fire.</b> This one works: type a roll or press Roll, tick the first broadside. Order follows the rules: declare aim and shot, then measure. The app picks the range band per calibre, adds the dice modifiers that apply, caps the roll at 100 (DISC-08), rounds hits before damage, and names each rule. "Record fire" queues a damage check for the target; it is resolved when the phase's firing is over (G.0).</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><span class="btn">Later</span><b>Damage check · Gloire</b><span class="chip">326 hull from port · rolled by the French player unless noted</span><span class="sp chip">T7 ph 2</span></div>
+      <div class="body">
+        <div class="col" style="flex:1.2">
+          <div class="step"><span class="k">✓</span><div class="grow"><b>Hull</b> · 120 + 326 = 446 of 1902 = 23.4% <span class="m">G.1.1</span></div></div>
+          <div class="step"><span class="k">✓</span><div class="grow"><b>Surrender Points</b> · floor(23.4 ÷ 5) = 4 lost to hull, was 1 → 3 more. SP 9 → 6</div></div>
+          <div class="step"><span class="k">✓</span><div class="grow"><b>Low fire going high</b> · off at Close with d100 49 → capped 5%: 16 points to sails <span class="m">H.2.1</span></div></div>
+          <div class="step cur"><span class="k">4</span><div class="grow" style="display:flex;flex-direction:column;gap:6px">
+            <div><b>Guns</b> · floor(446 ÷ 48) = 9 lost, was 2 → 7 more, on the port side <span class="m">G.1.3</span></div>
+            <div class="row"><span>Gun 3 of 7</span><span class="n m grow">1–64 12# · 65–82 6# · 83–100 36#c</span><span class="inp">71</span><span class="btn">Roll</span></div>
+            <div class="m">Done: 12#, 12#. The table is rebuilt from the guns still mounted on that side after each loss (Q5).</div></div></div>
+          <div class="step todo"><span class="k">5</span><div class="grow"><b>Special damage</b> · 3 rolls, one per SP lost to hull. <span class="m">Rolled by the British player · H.1.9</span></div></div>
+          <div class="step todo"><span class="k">6</span><div class="grow"><b>Crew</b> · (446 + 0) ÷ 1902 = 23.4% casualties → 70 men <span class="m">G.1.2</span></div></div>
+          <div class="step todo"><span class="k">7</span><div class="grow"><b>Surrender status</b> · strike at 0 SP. Sinking check at 80% hull.</div></div>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">Shortcuts</span>
+          <div class="row wrap"><span class="btn flag">Roll everything left</span><span class="btn">Enter all rolls by hand</span></div>
+          <span class="lbl">What will change</span>
+          <div class="kv n"><span>Hull</span><span>120 → 446</span><span>Sail damage</span><span>112 → 128</span><span>SP</span><span>9 → 6, more if special damage</span><span>Port guns</span><span>18 → 11</span><span>Fit crew</span><span>281 → 230</span></div>
+          <span class="lbl">Timing</span>
+          <span class="m">Phased movement: losses apply at the end of this phase (D.7). Unphased, gun losses would apply next turn (B.2.2).</span>
+          <span class="grow"></span>
+          <div class="row"><span class="grow"></span><span class="btn pri">Apply to the log</span></div>
+        </div>
+      </div>
+    </div></div></div>
+    <figcaption><b>Damage check.</b> The longest chain of bookkeeping in the game, laid out as the G.1 list. Steps with no dice resolve themselves; steps with dice wait for you or for "Roll everything left". Follow-on rolls appear as they are triggered: a lost sail adds the mast roll, a lost mast section adds the cascade (Z.2.2) and falling-mast casualties (Z.2.4) when those rules are on.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><b>Turn 8 · Orders</b><span class="chip">Gentle breeze from NW</span><span class="chip">Core turning rules (D.2.5 off)</span><span class="sp btn">Log</span><span class="btn">Undo</span></div>
+      <div class="body">
+        <div class="rail" style="width:210px;gap:6px">
+          <span class="lbl" style="padding:4px 6px">British</span>
+          <div class="card sel"><div class="row"><span class="h grow">Phoebe</span><span class="pill f">Editing</span></div><span class="m">300 mm · 2 turns</span></div>
+          <span class="lbl" style="padding:4px 6px">French</span>
+          <div class="card"><div class="row"><span class="h grow">Gloire</span><span class="pill g">Entered</span></div><span class="m">Hidden until the lock · tap to edit</span></div>
+          <div class="card"><div class="row"><span class="h grow">Bellone</span><span class="pill">Not entered</span></div><span class="m">Tack in progress: order is fixed</span></div>
+        </div>
+        <div class="col" style="flex:1.05">
+          <span class="lbl">1 · Total movement desired</span>
+          <div class="row"><span class="inp" style="width:80px">300</span><span>mm</span><span class="m grow">Allowed now: 120–314</span><span class="btn">Max</span><span class="btn">Min</span></div>
+          <div class="calc"><b>Maximum</b> 314 mm
+  chart, 5th rate · Gentle · QR        389   W
+  sails 10 of 10                       × 1.00  E.1.3
+  twice last move (240)                ≤ 480   D.1.2
+  5 points turned × 15 mm              − 75   D.2.1
+<b>Minimum</b> 120 mm   half of last move    D.1.2</div>
+          <span class="lbl">Tasks ordered this turn</span>
+          <div class="row wrap"><span class="btn">Change to full sail</span><span class="btn">Tack</span><span class="btn">Other task…</span></div>
+          <span class="m">Wind 11 points off the bow at the start of the turn: Quarter reaching. After the turn in phase 2: 13 points, still Quarter reaching. After phase 4: 16 points, Running.</span>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">2 · Split in five phases (D.6.9)</span>
+          <table class="t"><tr><th>Phase</th><th>Move</th><th>Turn at the end of the phase</th></tr>
+            <tr><td class="n">1</td><td class="n">60</td><td><span class="btn">Add turn</span></td></tr>
+            <tr><td class="n">2</td><td class="n">60</td><td><span class="seg"><span>Port</span><span class="on">Stbd</span></span> <span class="seg n"><span>−</span><span class="on">2 pts</span><span>+</span></span></td></tr>
+            <tr><td class="n">3</td><td class="n">60</td><td><span class="btn">Add turn</span></td></tr>
+            <tr><td class="n">4</td><td class="n">60</td><td><span class="seg"><span>Port</span><span class="on">Stbd</span></span> <span class="seg n"><span>−</span><span class="on">3 pts</span><span>+</span></span></td></tr>
+            <tr><td class="n">5</td><td class="n">60</td><td class="m">Two turns already placed (D.2.3)</td></tr></table>
+          <span class="lbl">3 · Turns</span>
+          <div class="kv n"><span>Turning points</span><span>5 of 8 used</span><span>Turns</span><span>2 of 2 used</span><span>Speed penalty</span><span>5 × 15 = 75 mm off the maximum</span></div>
+          <span class="m">As on the paper log: 60 · 60 T2S · 60 · 60 T3S · 60</span>
+          <span class="grow"></span>
+          <div class="row"><span class="btn">Clear</span><span class="grow"></span><span class="btn pri">Save order</span></div>
+        </div>
+      </div>
+      <div class="foot"><span class="m grow">2 of 3 orders entered. Bellone has none.</span><span class="btn flag">Lock orders · start phase 1</span></div>
+    </div></div></div>
+    <figcaption><b>Movement orders, start of the turn.</b> Enter the total, the app splits it by five with the largest values first (153 → 31, 31, 31, 30, 30), then you place the turns. Under the core rules a turn comes at the end of a phase, at most two per turn, within the ship's turning points; each point takes 15 mm off the maximum, so placing a turn can make a total illegal, and the app says so instead of changing your number. <b>With turning arcs (D.2.5) on, step 3 is absent:</b> the order is the distance only, and turns are made on the table with the printed arc table (next mockup). Tasks chosen here are hidden and revealed with the movement. A saved order collapses to "Entered" and shows nothing until the lock, so the second player cannot react to the first; reopening one to edit it reveals it. Locking the orders warns about ships without one, reveals them all and starts phase 1.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="mw"><div class="ipad"><div class="scr">
+      <div class="bar"><b>Turn 8</b><span class="seg" style="color:var(--ink)"><span>1</span><span class="on">Phase 2</span><span>3</span><span>4</span><span>5</span></span><span class="chip">Gentle breeze from NW</span><span class="chip">Turning arcs (D.2.5)</span><span class="sp btn">Log</span><span class="btn">Undo</span></div>
+      <div class="body">
+        <div class="col" style="flex:1.15">
+          <span class="lbl">Phase 2 · move as ordered</span>
+          <div class="card"><table class="t"><tr><th>Ship</th><th>This phase</th><th>Turning</th><th></th></tr>
+            <tr><td><b>Phoebe</b></td><td class="n">60 mm</td><td class="m">arcs, on the table</td><td><span class="pill g">Moved</span></td></tr>
+            <tr><td><b>Gloire</b></td><td class="n">48 mm</td><td class="m">arcs, on the table</td><td><span class="btn">Moved</span></td></tr>
+            <tr><td><b>Bellone</b></td><td class="n">drift 16 mm</td><td>in place, up to 2 points</td><td><span class="btn">Moved</span></td></tr></table></div>
+          <span class="lbl">Changes the rules allow</span>
+          <div class="row wrap"><span class="btn">Spill the wind…</span><span class="btn">Ship stopped…</span><span class="btn">Now drifting…</span><span class="btn">Collision…</span></div>
+          <span class="m">"Ship stopped" covers grounding, fouling and dropping anchor; "Now drifting" covers a ship that turned head to wind. Each one recomputes that ship's remaining phases and is logged. There is no free edit of a locked order.</span>
+          <div class="calc"><b>Bellone</b>, tacking: drifting                 D.2.5
+  drift 81 mm ÷ 5      17 · 16 · 16 · 16 · 16
+  agility 8 ÷ 5        2 · 2 · 2 · 1 · 1 points</div>
+        </div>
+        <div class="col" style="border-left:1px solid var(--line)">
+          <span class="lbl">End of turn · new headings</span>
+          <span class="m">Asked once per turn, in step H, because arc turns are not entered. Default: unchanged.</span>
+          <div class="card"><div class="row"><span class="h grow">Phoebe</span><span class="m">was E by N</span></div>
+            <div class="row"><span class="seg n"><span>− port</span><span class="on">ESE</span><span>stbd +</span></span><span class="btn">Unchanged</span></div>
+            <span class="m n">14 points off the wind · Running · maximum 308 next turn</span></div>
+          <div class="card"><div class="row"><span class="h grow">Gloire</span><span class="m">was SW by S</span></div>
+            <div class="row"><span class="seg n"><span>− port</span><span class="on">SW by S</span><span>stbd +</span></span><span class="btn">Unchanged</span></div>
+            <span class="m n">9 points off the wind · Reaching · maximum 295 next turn</span></div>
+          <div class="card"><div class="row"><span class="h grow">Bellone</span><span class="m">was NW by W</span></div>
+            <div class="row"><span class="seg n"><span>− port</span><span class="on">N by W</span><span>stbd +</span></span><span class="btn">Unchanged</span></div>
+            <span class="m n">3 points off the wind · still drifting · tack continues</span></div>
+        </div>
+      </div>
+      <div class="foot"><span class="seg"><span class="on">Move</span><span>Grapple · wreckage</span><span>Fire</span><span>Damage check</span></span><span class="m grow">Phase 2: 1 of 3 ships moved.</span><span class="btn flag">Next step</span></div>
+    </div></div></div>
+    <figcaption><b>A phase, and the headings at the end of the turn.</b> Each phase plays the locked orders back: how far every ship moves, and with the core turning rules the turn ordered at the end of the phase. With turning arcs the app stays out of it: you turn on the table with the printed arc table, and once per turn the app asks each ship's new heading so that next turn's point of sail and maximum are right (shown on the right; in the app it appears at the end of the turn). The only changes to a locked order are the ones the rules allow.</figcaption>
+  </figure>
+</section>
+
+<section id="turn">
+  <h2>How a turn runs</h2>
+  <p class="prose">The app follows steps A to H of <span class="id">A.4</span>. Movement is always phased (<span class="id">D.6.9</span>), so steps C to F repeat five times. It guides and reminds, and never refuses to move on.</p>
+  <div class="tw"><table>
+    <tr><th>Step</th><th>What the app does</th><th>What you do</th></tr>
+    <tr><td><b>A</b> Wind</td><td>On turns 11, 21, … opens the wind check: strength roll (1–25 down, 76–100 up), then direction (1–40 one point left, 61–100 right). Recomputes every ship's maximum speeds. Enhanced fire (Z.11) and waterline hits (Z.5.4) run their start-of-turn rolls here.</td><td>Roll or enter two d100. Move the wind indicator on the table.</td></tr>
+    <tr><td><b>B</b> Orders</td><td>Opens the Orders screen. Per ship: the legal speed range, the five-phase split of the distance entered, and the turn limits when D.2.5 is off. Ships that have no choice (tack in progress, in irons, drifting, anchored) get their order filled in. Lists ongoing tasks with turns left and offers new ones. An optional 1½-minute timer.</td><td>Enter each ship's distance, place its turns, start tasks, then lock the orders.</td></tr>
+    <tr><td><b>C</b> Move</td><td>Each phase, shows every ship's ordered move for that phase and, with the core turning rules, any ordered turn. Offers only the changes the rules allow: spilling the wind, ship stopped, now drifting, collision.</td><td>Move the models as ordered and confirm. With D.2.5, turn on the table with the arc table.</td></tr>
+    <tr><td><b>D</b> Grapple, wreckage</td><td>Resolves grapple and cut-grapple rolls; counts down wreckage clearing; applies −2 SP to grappled ships.</td><td>Declare attempts, roll.</td></tr>
+    <tr><td><b>E</b> Fire</td><td>Shows which batteries are ready. Resolves each fire and queues a damage check on the target.</td><td>Declare, measure, roll.</td></tr>
+    <tr><td><b>F</b> Damage check</td><td>Runs the queued checks one ship at a time. At 0 SP prompts to strike ("Fights on" for scenario exceptions); at 80% hull asks for the sinking roll.</td><td>Roll, apply.</td></tr>
+    <tr><td><b>G</b> Boarding</td><td>Once per turn, after the last phase, for ships in contact for a full turn: one melee round, area track.</td><td>Roll for each side.</td></tr>
+    <tr><td><b>H</b> Record</td><td>Closes the turn: applies melee losses, advances timers, stores each ship's move as "last move". Core turning: headings follow the ordered turns. D.2.5: asks each ship's new heading. After this the turn can no longer be undone.</td><td>With D.2.5, set the headings. Tap "End turn".</td></tr>
+  </table></div>
+</section>
+
+<section id="actions">
+  <h2>Actions the app resolves</h2>
+  <p class="prose">Every action sheet has the same three parts: inputs from the table, dice, result with working. Slice numbers refer to the <a href="#build">build order</a>.</p>
+  <div class="tw"><table>
+    <tr><th>Action</th><th>You enter</th><th>Dice</th><th>The app works out and records</th><th>Slice</th></tr>
+    <tr><td>Wind check <span class="id">C.1–C.2</span></td><td>–</td><td>2 × d100</td><td>New strength and direction, all speed columns</td><td>2</td></tr>
+    <tr><td>Movement order <span class="id">A.4 B, D.1, D.6.9</span></td><td>Total distance; turns per phase when D.2.5 is off</td><td>–</td><td>Speed range, sail factor, five-phase split, turning points and penalty, the locked order</td><td>2</td></tr>
+    <tr><td>Move, each phase <span class="id">D.6.9, D.2.5, D.6.8</span></td><td>Confirmation; spilling the wind or a forced stop; with D.2.5, the new heading at the end of the turn</td><td>–</td><td>Remaining phases, heading, point of sail, last move</td><td>2</td></tr>
+    <tr><td>Tack, in irons <span class="id">D.2.4, D.3</span></td><td>Declare</td><td>d100 if the 30% sail-loss option is on</td><td>Whether tacking is allowed and why not; half beating speed coming out</td><td>2</td></tr>
+    <tr><td>Full or fighting sail <span class="id">D.5</span></td><td>Declare</td><td>–</td><td>2 or 4 turn countdown, ×2.5 speed, doubled sail hits</td><td>2</td></tr>
+    <tr><td>Fire <span class="id">F</span></td><td>Battery, aim, shot, range, rake, target side</td><td>d100 per calibre</td><td>Band, modifiers, hits, damage, column, reload timer, shot limits</td><td>3</td></tr>
+    <tr><td>Damage check <span class="id">G.1</span></td><td>–</td><td>Gun type, sail, mast 35%, special damage, optional rules</td><td>Hull %, SP, guns by side, sails and masts, crew, strike, sinking</td><td>3</td></tr>
+    <tr><td>Clear wreckage, repair wheel, jury rig <span class="id">E.2.8, H.1.9, E.3</span></td><td>Declare</td><td>d6 for wreckage</td><td>Countdown, then lifts the penalty</td><td>3</td></tr>
+    <tr><td>Grapple, cut grapples <span class="id">I.1, I.5</span></td><td>Same or opposite heading</td><td>d100</td><td>Success, size penalty (Z.2.3), SP −2, contact turn</td><td>4</td></tr>
+    <tr><td>Boarding round <span class="id">I.2–I.4, Z.7</span></td><td>Crew committed (Z.7 pools)</td><td>d100 per side, plus volley and officer rolls under Z.7</td><td>Casualties from the NBCF tables, area won or contested, capture, prize crew</td><td>4</td></tr>
+    <tr><td>Fire aboard <span class="id">L.2, Z.11</span></td><td>Fight it or not</td><td>d100 per fire; spread and magazine under Z.11</td><td>Fires and their age, blocked guns, SP, hull loss, explosion</td><td>4</td></tr>
+    <tr><td>Collision, fouling, ramming <span class="id">K</span></td><td>Which ships, friendly or enemy</td><td>d100</td><td>5% hull or fouled, release rolls, fouled speed</td><td>4</td></tr>
+    <tr><td>Anchor, springs, grounding, lead <span class="id">J</span></td><td>Declare, depth</td><td>d100 to kedge off</td><td>Countdowns, crew tied up, +25 when firing at anchor, −10 aground</td><td>5</td></tr>
+    <tr><td>Oars, kedging, tow, boats <span class="id">D.8–D.9, N, O</span></td><td>Rowers, partner ship</td><td>–</td><td>Speed, preparation countdowns, boats remaining</td><td>6</td></tr>
+    <tr><td>Land guns, howitzers, mortars, fireships <span class="id">F.7–F.8, Q, L.3</span></td><td>Range, landing spot</td><td>Scatter, explode, fire rolls</td><td>Damage, fires, ammunition, reload</td><td>5</td></tr>
+    <tr><td>Adjust by hand, strike, undo</td><td>Any figure, a note</td><td>–</td><td>A log entry</td><td>1</td></tr>
+  </table></div>
+</section>
+
+<section id="usecases">
+  <h2>Use cases</h2>
+  <div class="grid">
+    <div class="box"><span class="tag">UC1</span><h3>Set my usual rules</h3><ol><li>Open Rules, pick the "Recommended" preset.</li><li>Switch on D.2.5, D.6.9, D.6.8.</li><li>Z.9 is greyed with "Needs Crew assignment".</li><li>Leave the screen. Every new game starts from this set.</li></ol></div>
+    <div class="box"><span class="tag">UC2</span><h3>Add a ship to my fleet</h3><ol><li>Fleet, "From ship list", France, 40-gun row.</li><li>Name her <i>Gloire</i>, check tonnage and crew.</li><li>Adjust a gun group; GDN and PVN update.</li><li>Tap PVN to read the formula with her numbers.</li></ol></div>
+    <div class="box"><span class="tag">UC3</span><h3>Start a game</h3><ol><li>New game, name it, no scenario.</li><li>Add <i>Phoebe</i> to one side, <i>Gloire</i> and <i>Bellone</i> to the other.</li><li>Rules: add Z.6 for this game only.</li><li>Wind: roll both d100 in the app.</li><li>Summary shows PVN per side and SP deductions. Start.</li></ol></div>
+    <div class="box"><span class="tag">UC4</span><h3>Order and move a ship</h3><ol><li>Turn 8 opens on Orders. Select <i>Phoebe</i>, enter 300 mm.</li><li>The app splits it 60 × 5.</li><li>Arcs off: place 2 points at the end of phase 2 and 3 at the end of phase 4. The maximum drops to 314, still legal.</li><li>Save, enter the other ships, lock the orders.</li><li>Each phase shows "move 60" and any ordered turn. Arcs on: turn on the table, then set the new heading at the end of the turn.</li></ol></div>
+    <div class="box"><span class="tag">UC5</span><h3>Fire a broadside</h3><ol><li>Fire step, tap Fire on <i>Phoebe</i>.</li><li>Starboard, low, ball. Then measure: 12 cm.</li><li>Roll physical dice, type 62 and 38.</li><li>Read 11 and 4 hits, 326 damage, with the working.</li><li>Record. The starboard pill shows when she can fire again.</li></ol></div>
+    <div class="box"><span class="tag">UC6</span><h3>Run the damage check</h3><ol><li>Damage step opens <i>Gloire</i>'s queued check.</li><li>Hull, SP and crew resolve on their own.</li><li>Seven gun rolls and three special damage rolls: "Roll everything left".</li><li>A 03 comes up: rudder shot away, −2 SP.</li><li>Apply. Her card now shows 4 SP and the rudder pill.</li></ol></div>
+    <div class="box"><span class="tag">UC7</span><h3>Board an enemy</h3><ol><li>Grapple step: <i>Phoebe</i> grapples <i>Gloire</i>, opposite heading, d100 ≤ 50.</li><li>Both ships lose 2 SP; the contact turn is noted.</li><li>Next turn, step G offers a melee round.</li><li>One d100 each; the app reads the NBCF bands and moves the area track.</li></ol></div>
+    <div class="box"><span class="tag">UC8</span><h3>Fix a mistake</h3><ol><li>The range was 21 cm, not 12.</li><li>Same turn: undo back to before the fire. The damage check goes with it.</li><li>Fire again with the right range.</li><li>An earlier turn: "Adjust by hand" on the ship, with a note.</li></ol></div>
+    <div class="box"><span class="tag">UC9</span><h3>Stop and resume</h3><ol><li>Close the iPad mid-phase. Nothing to save.</li><li>Next week, Games, Continue: same turn, phase and step.</li><li>The log reminds you what happened last.</li><li>When the game is over, delete it or keep it as finished.</li></ol></div>
+    <div class="box"><span class="tag">UC10</span><h3>Overrule the app</h3><ol><li>A scenario says a ship never strikes.</li><li>At 0 SP the app prompts; choose "Fights on".</li><li>The choice is logged and the prompt does not return.</li><li>The same pattern covers any house ruling.</li></ol></div>
+  </div>
+</section>
+
+<section id="rules">
+  <h2>House rules</h2>
+  <div class="grid">
+    <div class="box"><h3>One catalogue</h3><p>The picker reuses <code>app/js/options.js</code>: the same rule IDs, groups, presets and the <code>requires</code> / <code>noEffectWith</code> / <code>forbiddenWith</code> checks already tested against the wiki.</p></div>
+    <div class="box"><h3>Defaults, then a copy per game</h3><p>Preferences hold your default set. A new game copies it; you edit the copy in setup. It is locked when turn 1 begins.</p></div>
+    <div class="box"><h3>Rules drive the screens</h3><p>A rule that is off leaves no trace: no extra roll in the damage check, no field in the fire sheet. A rule that is on shows its ID next to the line it changes.</p></div>
+    <div class="box"><h3>One rule is not a choice</h3><p>D.6.9, always phased movement, is built in. The picker shows it as "Always on", and the options that only matter without it (calling for phased movement, the ÷ 4 and ÷ 3 splits) do not appear.</p></div>
+    <div class="box"><h3>Not yet supported</h3><p>Until a rule's slice is built, its row is visible but marked "not in the app yet, apply by hand", so the picker stays honest about what the app computes.</p></div>
+  </div>
+</section>
+
+<section id="build">
+  <h2>How I would build it</h2>
+  <div class="grid">
+    <div class="box"><h3>Same stack as the reference builder</h3><p>A static web app with no build step, next to <code>app/</code>, importing its <code>tables.js</code>, <code>nations.js</code> and <code>options.js</code>. A web manifest and a service worker make it installable and offline.</p></div>
+    <div class="box"><h3>Rules engine apart from the screens</h3><p>Pure functions: state, inputs and rolls in; changes and a list of working lines out. Tested with <code>node --test</code> against the wiki's worked examples, like the existing data tests.</p></div>
+    <div class="box"><h3>A game is its log</h3><p>Each action is stored as an event with its inputs, rolls and working. The current state is the events replayed. Undo, the log screen and "show the working" all come from that one structure.</p></div>
+    <div class="box"><h3>Storage and backup</h3><p>IndexedDB on the device, with persistent storage requested. Export and import of games and fleet as a file, because a web app's data lives only in that browser.</p></div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Slice</th><th>Content</th><th>You can then</th></tr>
+    <tr><td class="n">1</td><td>App shell, fleet manager, rules picker, games list, setup, game table with manual adjust, log and undo</td><td>Replace the paper Battle Logs, doing the sums yourself</td></tr>
+    <tr><td class="n">2</td><td>Turn and phase tracker, wind, movement orders and their phase-by-phase playback, core turning and D.2.5, D.6.8, sail changes, tacking</td><td>Enter orders and run movement and timers from the app</td></tr>
+    <tr><td class="n">3</td><td>Gunnery and damage check, sails and masts, special damage, surrender, sinking, and their house rules</td><td>Play a full gunnery duel</td></tr>
+    <tr><td class="n">4</td><td>Grappling and boarding (core and Z.7), fire (core and Z.11), collisions, crew quality and casualties</td><td>Play a complete standard game</td></tr>
+    <tr><td class="n">5</td><td>Shallow water and anchoring, land guns, howitzers, mortars, fireships, merchantmen (J, Q, L.3, P.6), crew assignment as an option, then the three variants and scenario presets</td><td>Play most scenarios in the wiki</td></tr>
+    <tr><td class="n">6</td><td>Oars, kedging, towing and ships' boats (D.8–D.9, N, O)</td><td>Play any scenario in the wiki</td></tr>
+  </table></div>
+</section>
+
+<section id="open">
+  <h2>Rulings on rule gaps</h2>
+  <p class="prose">Some house rules could not be computed as written. These seven rulings were accepted on 26 November 2026 and are recorded in the wiki as gaps Q17 to Q23 of the source-discrepancies page, with the decided rule stated on each house-rule page. The app implements the wiki. No design decision is left open.</p>
+  <div class="tw"><table>
+    <tr><th>Rule</th><th>Gap</th><th>Ruling</th><th>Why</th></tr>
+    <tr><td><span class="id">Z.3.3</span> Weighted sail hits</td><td>No weight for jibs, drivers and other sails.</td><td>Every sail that is not a topgallant or a topsail weighs ×1, like a course: jib, driver or spanker, staysails, lateen and fore-and-aft sails.</td><td>The rule weights by height. These sails are set low, so they belong with the courses. On a schooner or cutter all sails then weigh the same, which is the core rule.</td></tr>
+    <tr><td><span class="id">Z.2.3</span> Grapple size penalty</td><td>Effect on an automatic grapple (same heading) is not stated.</td><td>Read "automatic" as 100: the grapple succeeds on d100 ≤ 100 − penalty, and on ≤ 50 − penalty for opposite headings. No penalty, no roll. At 0 or below the grapple cannot be attempted.</td><td>Keeps one formula for both cases and makes the "recommended always-on" rule matter where it is meant to: small ships grappling tall ones.</td></tr>
+    <tr><td><span class="id">Z.11</span> Enhanced fire and <span class="id">L.2.3</span></td><td>Does "abandon ship at the start of fire turn 7" still apply?</td><td>No. Under Z.11 a fire's age already drives conflagration and the magazine roll; the crew is not forced off the ship.</td><td>Z.11 has its own end states (magazine explosion, SP at 0, hull at 80%). Keeping L.2.3 would end every long fire before the Z.11 table for ages 7 and 8 is ever used.</td></tr>
+    <tr><td><span class="id">Z.11</span> Enhanced fire and <span class="id">L.2.4</span></td><td>Does each fire still block one gun per side?</td><td>Yes. One gun per side per active fire cannot fire, whatever its age.</td><td>Z.11 extends L.2 and says nothing about guns, so the core effect stands.</td></tr>
+    <tr><td><span class="id">Z.11.3</span> Magazine explosion</td><td>No blast on nearby ships is mentioned.</td><td>Apply the core explosion rule L.3.3: ships within 15 cm roll d10 for fires.</td><td>The superseded L.4 text and the fireship rule both give an explosion a blast; a magazine going up should not be gentler than a fireship.</td></tr>
+    <tr><td><span class="id">Z.6.3</span> Stern-rake critical</td><td>"Lose 2 additional guns in the rear arc": the rear arc is not defined.</td><td>Stern chasers first. Guns still owed come from the broadsides: for each, port or starboard at random (50/50), type by the normal gun-type roll for that side.</td><td>Chasers are the only guns that bear astern; a raking shot then travels the length of the gun decks, so the broadsides take the rest.</td></tr>
+    <tr><td><span class="id">K.4</span> Ramming</td><td>3% and 8% hull damage "of what" is not stated.</td><td>Of each ship's own HVN.</td><td>Every other percentage of hull damage in the rules is relative to the damaged ship.</td></tr>
+  </table></div>
+</section>
+
+</div>
+
+<script>
+(function () {
+  var CLOSE_BONUS = 13, FIRST_BROADSIDE_BONUS = 50, RANGE_MOD = 1.0, NGM = 1.0, SHOT_MOD = 1.0;
+  var batteries = [
+    { name: '14 × 18#', guns: 14, pounds: 18, input: 'g-r1', button: 'g-b1' },
+    { name: '7 × 32#c', guns: 7, pounds: 32, input: 'g-r2', button: 'g-b2' }
+  ];
+  var el = function (id) { return document.getElementById(id); };
+  var rollD100 = function () { return Math.floor(Math.random() * 100) + 1; };
+  var pad = function (text, width) { text = String(text); while (text.length < width) text += ' '; return text; };
+
+  function resolve(battery, isFirst) {
+    var raw = Math.min(100, Math.max(1, parseInt(el(battery.input).value, 10) || 1));
+    var modified = Math.min(100, raw + CLOSE_BONUS + (isFirst ? FIRST_BROADSIDE_BONUS : 0));
+    var hits = Math.round(modified / 100 * RANGE_MOD * battery.guns);
+    return { raw: raw, modified: modified, hits: hits, damage: Math.round(hits * battery.pounds * NGM * SHOT_MOD) };
+  }
+
+  function render() {
+    var isFirst = el('g-init').checked, total = 0, lines = [];
+    batteries.forEach(function (battery) {
+      var r = resolve(battery, isFirst);
+      total += r.damage;
+      var sum = r.raw + CLOSE_BONUS + (isFirst ? FIRST_BROADSIDE_BONUS : 0);
+      lines.push('<b>' + battery.name + '</b> · Close (2.1 cm and over)');
+      lines.push(pad('  roll ' + r.raw + ' + 13 close' + (isFirst ? ' + 50 first' : ''), 34) + '= ' + sum + (sum > 100 ? ' → 100 cap' : '') + '   F.6' + (isFirst ? ', F.3.1' : ''));
+      lines.push(pad('  hits ' + (r.modified / 100).toFixed(2) + ' × 1.0 × ' + battery.guns, 34) + '= ' + (r.modified / 100 * battery.guns).toFixed(2) + ' → ' + r.hits + '   F.9');
+      lines.push(pad('  damage ' + r.hits + ' × ' + battery.pounds + '# × 1.00 × 1.0', 34) + '= ' + r.damage + '   F.9');
+    });
+    lines.push('<b>Total</b> ' + total + ' → hull (low, ball, Close)        F.4');
+    el('g-calc').innerHTML = lines.join('\n');
+    el('g-total').textContent = total + ' hull damage to Gloire';
+  }
+
+  batteries.forEach(function (battery) {
+    el(battery.button).addEventListener('click', function () { el(battery.input).value = rollD100(); render(); });
+    el(battery.input).addEventListener('input', render);
+  });
+  el('g-all').addEventListener('click', function () {
+    batteries.forEach(function (battery) { el(battery.input).value = rollD100(); });
+    render();
+  });
+  el('g-init').addEventListener('change', render);
+  render();
+})();
+</script>

@@ -1,0 +1,11 @@
+{
+  "name": "Beat to Quarters Companion",
+  "short_name": "BtQ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#f2f4f7",
+  "theme_color": "#1d3557",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
