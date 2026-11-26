@@ -1,4 +1,4 @@
-import { ALTERNATE_RANGES, CARRONADE_RANGES, FLEET_RANGES, HOWITZER_RANGE, LONG_GUN_RANGES } from '../tables.js';
+import { ALTERNATE_RANGES, CARRONADE_RANGES, FLEET_RANGES, HOWITZER_RANGE, LONG_GUN_RANGES } from '../../../shared/tables.js';
 import { block, section, table, when } from './blocks.js';
 
 export function gunnerySection(ctx) {

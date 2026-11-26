@@ -18,14 +18,14 @@ const TABLE_LAYOUT = {
   paddingBottom: () => 0.6,
 };
 
-export function buildDocument(sections, inForce) {
+export function buildDocument(sections, appliedRules) {
   return {
     pageSize: 'A5',
     pageMargins: PAGE_MARGINS,
     info: { title: 'Beat to Quarters – Quick reference' },
     defaultStyle: { font: 'Roboto', fontSize: BODY_SIZE, color: COLORS.ink, lineHeight: 1.05 },
     content: [
-      titleBlock(inForce),
+      titleBlock(appliedRules),
       {
         columns: [{ width: '*', stack: sections.flatMap(renderSection) }, { width: '*', text: '' }],
         columnGap: 12,
@@ -42,11 +42,11 @@ export function buildDocument(sections, inForce) {
   };
 }
 
-function titleBlock(inForce) {
-  const rules = inForce.length
-    ? inForce.flatMap(({ id, name }, i) => [
+function titleBlock(appliedRules) {
+  const rules = appliedRules.length
+    ? appliedRules.flatMap(({ id, name }, i) => [
       { text: `${id} `, color: COLORS.optional, bold: true },
-      `${name}${i < inForce.length - 1 ? '  ·  ' : ''}`,
+      `${name}${i < appliedRules.length - 1 ? '  ·  ' : ''}`,
     ])
     : ['Core rules only'];
   return {

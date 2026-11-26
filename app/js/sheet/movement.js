@@ -1,4 +1,4 @@
-import { MAX_ARC_POINTS, MINIMUM_RADII, RADIUS_LADDER, SPEED_CHARTS, WINDS, arcLength } from '../tables.js';
+import { MAX_ARC_POINTS, MINIMUM_RADII, RADIUS_LADDER, SPEED_CHARTS, WINDS, arcLength } from '../../../shared/tables.js';
 import { block, section, table, when } from './blocks.js';
 
 export function windSection() {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NATIONS } from '../js/nations.js';
-import { CHOICES, TOGGLE_GROUPS, effectiveRules, rulesInForce } from '../js/options.js';
+import { NATIONS } from '../../shared/nations.js';
+import { CHOICES, TOGGLE_GROUPS, appliedRules, effectiveRules } from '../../shared/options.js';
 import { buildSheet } from '../js/sheet/index.js';
 
 const TOGGLE_IDS = TOGGLE_GROUPS.flatMap((group) => group.options.map((option) => option.id));
@@ -30,8 +30,8 @@ test('core sheet carries no optional-rule tag', () => {
   assert.doesNotMatch(sheetText([]), /\{[A-Z]\.?\d*[.\d]*\}/);
 });
 
-test('rules whose prerequisite is off are not in force', () => {
-  assert.deepEqual(rulesInForce(effectiveRules(new Set(['Z.9']))), []);
+test('rules whose prerequisite is off are not applied', () => {
+  assert.deepEqual(appliedRules(effectiveRules(new Set(['Z.9']))), []);
 });
 
 test('fleet engagement switches off alternate ranges', () => {
@@ -63,7 +63,7 @@ test('turning arcs cannot be combined with the short turn', () => {
   assert.deepEqual([...effectiveRules(new Set(['P.5', 'D.2.5']))], ['P.5']);
 });
 
-test('the 5% turn penalty yields to turning arcs only when they are in force', () => {
+test('the 5% turn penalty yields to turning arcs only when they are applied', () => {
   assert.deepEqual([...effectiveRules(new Set(['D.2.1', 'D.2.5']))], ['D.2.5']);
   assert.deepEqual([...effectiveRules(new Set(['D.2.1', 'D.2.5', 'P.5']))], ['D.2.1', 'P.5']);
 });

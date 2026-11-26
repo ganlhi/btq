@@ -159,7 +159,7 @@ export function effectiveRules(selected) {
 }
 
 /** Selected rules as { id, name }, in catalogue order. */
-export function rulesInForce(rules) {
+export function appliedRules(rules) {
   const choices = CHOICES.flatMap(({ title, options }) =>
     options.map(({ id, name }) => ({ id, name: `${title}: ${name}` })));
   return [...choices, ...TOGGLES].filter((option) => option.id && rules.has(option.id));

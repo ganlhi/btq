@@ -1,4 +1,4 @@
-// Transcribed from rules/tables; app/test/wiki-data.test.mjs checks it against the wiki.
+// Transcribed from rules/tables; shared/test/wiki-data.test.mjs checks it against the wiki.
 
 export const WINDS = ['Slight breeze', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Gale'];
 

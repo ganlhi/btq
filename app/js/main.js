@@ -1,5 +1,5 @@
-import { CHOICES, PRESETS, SELECTABLE_OPTIONS, TOGGLE_GROUPS, effectiveRules, rulesInForce, unavailableReason } from './options.js';
-import { NATIONS } from './nations.js';
+import { CHOICES, PRESETS, SELECTABLE_OPTIONS, TOGGLE_GROUPS, appliedRules, effectiveRules, unavailableReason } from '../../shared/options.js';
+import { NATIONS } from '../../shared/nations.js';
 import { buildDocument } from './pdf.js';
 import { buildSheet } from './sheet/index.js';
 
@@ -84,7 +84,7 @@ function selectedNations() {
 
 function createPdf() {
   const rules = effectiveRules(selectedRules());
-  return pdfMake.createPdf(buildDocument(buildSheet(rules, selectedNations()), rulesInForce(rules)));
+  return pdfMake.createPdf(buildDocument(buildSheet(rules, selectedNations()), appliedRules(rules)));
 }
 
 function refresh() {

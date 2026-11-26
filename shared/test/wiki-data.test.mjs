@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { NATIONS, NBCF_TABLES } from '../js/nations.js';
-import { SELECTABLE_OPTIONS } from '../js/options.js';
+import { NATIONS, NBCF_TABLES } from '../nations.js';
+import { SELECTABLE_OPTIONS } from '../options.js';
 import {
   ALTERNATE_RANGES, CARRONADE_RANGES, FLEET_RANGES, LONG_GUN_RANGES, MINIMUM_RADII, RADIUS_LADDER, SHIP_CLASSES,
   SPEED_CHARTS, WINDS, arcLength,
-} from '../js/tables.js';
+} from '../tables.js';
 
 const wiki = (path) => readFileSync(new URL(`../../rules/${path}`, import.meta.url), 'utf8');
 

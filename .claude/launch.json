@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "btq-quick-reference",
+      "name": "btq",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "app", "start"],
+      "runtimeArgs": ["start"],
       "port": 8640
     }
   ]

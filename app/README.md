@@ -4,14 +4,14 @@ Pick the optional rules and the nations in play, download an A5 PDF quick refere
 Static page, no build step; it runs offline (pdfmake 0.3.15 and its fonts are in `vendor/`).
 
 ```bash
-npm start   # http://localhost:8640
+npm start   # from the repo root, then http://localhost:8640/app/
 npm test    # checks the data against ../rules and every rule toggle
 ```
 
 | File | Role |
 |---|---|
-| `js/options.js` | catalogue of selectable rules, dependencies, presets |
-| `js/tables.js`, `js/nations.js` | data transcribed from the wiki |
+| `../shared/options.js` | catalogue of selectable rules, dependencies, presets |
+| `../shared/tables.js`, `../shared/nations.js` | data transcribed from the wiki, shared with `../companion` |
 | `js/sheet/` | sheet content, one builder per chapter |
 | `js/pdf.js` | layout (pdfmake, A5, two columns) |
 

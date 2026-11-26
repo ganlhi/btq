@@ -1,4 +1,4 @@
-import { NBCF_TABLES } from '../nations.js';
+import { NBCF_TABLES } from '../../../shared/nations.js';
 import { block, section, table, when } from './blocks.js';
 
 export function boardingSection(ctx) {

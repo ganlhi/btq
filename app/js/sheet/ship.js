@@ -1,4 +1,4 @@
-import { SHIP_CLASSES } from '../tables.js';
+import { SHIP_CLASSES } from '../../../shared/tables.js';
 import { block, section, table, when } from './blocks.js';
 
 export function turnSection(ctx) {
