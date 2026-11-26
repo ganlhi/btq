@@ -93,7 +93,7 @@ Bookkeeping: four boxes per ship on the log (P / S / Bow / Stern); tick when the
 
 - Apply the NGM once per ship.
 - Merchants take an extra **−0.30** (minimum 0).
-- With crew tiers in force: +0.20 Crack, −0.20 Untrained ([crew quality](crew-quality.md)).
+- With crew tiers applied: +0.20 Crack, −0.20 Untrained ([crew quality](crew-quality.md)).
 - Two special captains are listed: Broke's *Shannon* 1813 = 1.14; Lawrence's *Chesapeake* 1813 = 0.90 ([nationality modifiers](../tables/nationality-modifiers.md)).
 
 ## Summary of NGM adjustments from house rules

@@ -86,7 +86,7 @@ Regular firefighting still needs 10% of crew per active fire, separate from the 
 
 ### Z.11 and the core fire rules
 
-The source does not say which core rules remain in force under Z.11. By decision (gaps Q19–Q21, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source)):
+The source does not say which core rules still apply under Z.11. By decision (gaps Q19–Q21, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source)):
 
 - **L.2.3 does not apply.** The crew is not forced to abandon ship at the start of fire turn 7; the age of the fire already drives conflagration and the magazine roll.
 - **L.2.4 still applies.** For each active fire, whatever its age, the ship cannot fire one gun from each side.
@@ -94,7 +94,7 @@ The source does not say which core rules remain in force under Z.11. By decision
 
 ## L.4 — Detailed fire mechanics (2025 text)
 
-**Superseded by Z.11 (decision DISC-21). Reference only, not in force.**
+**Superseded by Z.11 (decision DISC-21). Reference only, not applied.**
 
 ### Fire spreading (L.4.1)
 

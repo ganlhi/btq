@@ -43,7 +43,7 @@ In **Fresh breeze or Gale**, multi-deck ships normally close their lower gun por
 - **Windward** ships lose their lower-deck guns as in the base rule.
 - Track this per broadside, not per ship.
 
-The standard game applies the restriction only in a Gale; "Fresh breeze or Gale" is in force only while this house rule is on (decision [DISC-24](../source-discrepancies.md#disc-24)).
+The standard game applies the restriction only in a Gale; "Fresh breeze or Gale" applies only while this house rule is on (decision [DISC-24](../source-discrepancies.md#disc-24)).
 
 ## Hulled between wind and water (Z.5.4)
 

@@ -12,7 +12,7 @@ Up: [index](../index.md)
 ## Status and precedence
 
 - All game design credit for the core rules belongs to Barry J. Fox (1981, with 2025 updates). House rules, except D.2.5 and D.6.9 (the user's own additions), are Linus Spjutsberg's optional additions, marked 💀 / 🔥 / "HOUSE RULE" in the source.
-- **All house rules are off by default.** Agree with your opponent before the game which are in force.
+- **All house rules are off by default.** Agree with your opponent before the game which are applied.
 - House rules layer on top of the core mechanics; they never replace a core rule unless explicitly stated.
 - Where Appendix Z (2026) expands a rule that already appears in the main text (E.2.3 falling-mast crew loss, L.4.3 magazine explosion, L.4.6 organised fire parties), **the Appendix Z version is canonical** and matches the companion app.
 - Dice: house rules use d100 (two d10, `00` = 100) unless noted; some tables use d3, d4, d6, d8, d10.

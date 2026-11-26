@@ -113,7 +113,7 @@ The defender may commit the Reserve in a sortie that can push the attacker back 
 
 Eligibility (all required):
 
-- Z.7 is in force.
+- Z.7 is applied.
 - The defender has ≥ 1 Reserve in this engagement.
 - The defender has not boarded or counter-boarded this turn.
 - The fight is at **Bulwark or 1st Half Deck** only. Once the attacker reaches the 2nd Half Deck, Reserves auto-commit to Defenders and counter-boarding is closed for the rest of the action.

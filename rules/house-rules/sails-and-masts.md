@@ -25,7 +25,7 @@ Order of operations: applied **after** calculating base speed from wind and poin
 When a mast section is destroyed, roll d100. On **1–10** the falling rigging snags an adjacent mast and brings down one of its sections too.
 
 - Adjacency: foremast ↔ mainmast, mainmast ↔ mizzen.
-- The cascaded section suffers its own sail loss, its own SP cost, its own falling-mast crew casualties ([Z.2.4](crew-casualties-and-assignment.md#falling-mast-crew-casualties-e23--z24), if in force) and its own same-mast cascade per the base rule.
+- The cascaded section suffers its own sail loss, its own SP cost, its own falling-mast crew casualties ([Z.2.4](crew-casualties-and-assignment.md#falling-mast-crew-casualties-e23--z24), if applied) and its own same-mast cascade per the base rule.
 - No chain reactions: only **one level** of adjacent cascade per original kill.
 
 ## Shot-type mast destruction (Z.3.2)

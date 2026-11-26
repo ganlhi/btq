@@ -23,7 +23,7 @@ The source wording is rough; this is the editor's reading of it. By decision ([D
 
 User's own house rule (2026-11-25), not in the source PDF. Ships turn by sailing along a circular arc instead of pivoting at the stern. **Agility** is the ship's undamaged turning points ([D.2.1](../core/movement.md#turning-points-per-game-turn-d21)).
 
-While this rule is in force, the following core rules do not apply to a ship under sail: the Turning Gauge pivot (D.2.2), the turning-point cap, the limit of two turns per game turn (D.2.3), the 15 mm (or 5%) per-point speed penalty, and the rudder, wheel and fouled-mast cuts to turning points, except where noted under Drifting. The other effects of that damage (no tacking, Surrender Points, repairs, fouled-mast speed loss) are unchanged. Turning under oars, kedging or tow stays as in the core rules.
+While this rule is applied, the following core rules do not apply to a ship under sail: the Turning Gauge pivot (D.2.2), the turning-point cap, the limit of two turns per game turn (D.2.3), the 15 mm (or 5%) per-point speed penalty, and the rudder, wheel and fouled-mast cuts to turning points, except where noted under Drifting. The other effects of that damage (no tacking, Surrender Points, repairs, fouled-mast speed loss) are unchanged. Turning under oars, kedging or tow stays as in the core rules.
 
 This rule may not be combined with the [short time scale variant](../variants/short-time-scale.md).
 
@@ -56,7 +56,7 @@ This rule may not be combined with the [short time scale variant](../variants/sh
 
 - When wearing, the towards-the-wind step applies only to the points turned after the stern passes through the wind.
 - A player may always choose a larger radius from the ladder.
-- The P.4 crew shortage ([crew](../core/crew.md)), if in force, scales agility; below 3, use the 3–4 column.
+- The P.4 crew shortage ([crew](../core/crew.md)), if applied, scales agility; below 3, use the 3–4 column.
 
 ### Moving along the arc
 
@@ -119,7 +119,7 @@ User's own house rule (2026-11-26), not in the source PDF. Every game turn is mo
 
 - Each phase gets the total movement for the game turn ÷ 5. If it does not divide evenly, the largest values go in the first phases: 153 mm → 31, 31, 31, 30, 30.
 - The split is the same in every phase, turning or not. No phase is given over to turning (this replaces the `T` segments and the ÷ 4 and ÷ 3 splits of D.6.3–D.6.7).
-- Spilling the wind ([D.6.8](#spilling-the-wind-and-heaving-to-d68)), if in force, still changes the phase distance from the phase it is used in.
+- Spilling the wind ([D.6.8](#spilling-the-wind-and-heaving-to-d68)), if applied, still changes the phase distance from the phase it is used in.
 
 ### With the core turning rules
 
