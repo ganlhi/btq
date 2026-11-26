@@ -4,6 +4,8 @@ import {
   MINIMUM_SPACING_MM, RAMMING, collisionRollsNeeded, releaseRollsNeeded, resolveCollision, resolveManualRelease,
   resolveRam, resolveRelease, resolveSpacing, spacingRollsNeeded,
 } from '../../rules/collisions.js';
+import { withMerchantSurrender } from '../../rules/damage-followups.js';
+import { MERCHANT_ATTACKS } from '../../rules/merchants.js';
 import { totalMove } from '../../rules/orders.js';
 
 const GROUP = 'Collisions';
@@ -25,6 +27,14 @@ function pair(context, form) {
   return { ships: [context.ship, other], states: context.table.ships, time: context.time };
 }
 
+/** Either ship may be an unarmed merchantman that strikes when an armed enemy runs afoul of her (P.6.1b). */
+function runAfoul(result, { ships: [first, second], states }, rules) {
+  const surrenderOf = (merchantman, enemy, outcome) => withMerchantSurrender(outcome, {
+    attacked: { ship: merchantman, state: states[merchantman.id] }, enemy, attack: MERCHANT_ATTACKS.collision, rules,
+  });
+  return surrenderOf(second, first, surrenderOf(first, second, result));
+}
+
 export const COLLISION_ACTIONS = [
   {
     id: 'collision', group: GROUP, title: 'Collision', rule: 'K.1, K.2',
@@ -32,7 +42,10 @@ export const COLLISION_ACTIONS = [
     fields: [otherShip('Collides with')],
     prepare: (context, form) => {
       const input = { ...pair(context, form), speeds: speedsOf(context.table, pair(context, form).ships) };
-      return { rollsNeeded: (rolls) => collisionRollsNeeded(input, rolls), resolve: (rolls) => resolveCollision(input, rolls) };
+      return {
+        rollsNeeded: (rolls) => collisionRollsNeeded(input, rolls),
+        resolve: (rolls) => runAfoul(resolveCollision(input, rolls), input, context.rules),
+      };
     },
   },
   {

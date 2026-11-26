@@ -1,19 +1,26 @@
 // Action sheets for gunnery, the damage check and the repairs that follow (F, G, E.2.8, E.3, H.1.9).
 
 import { damageCheckRollsNeeded, resolveDamageCheck } from '../../rules/damage-check.js';
-import { batteryProblem, fireProblem, fireRollsNeeded, firingBatteries, resolveFire } from '../../rules/gunnery.js';
-import { AIM_HIGH, AIM_LOW, BALL, BOW_RAKE, LEEWARD, STERN_RAKE, WINDWARD } from '../../rules/gunnery-tables.js';
+import { withBoatsLost, withMerchantSurrender } from '../../rules/damage-followups.js';
+import { MERCHANT_ATTACKS } from '../../rules/merchants.js';
+import {
+  batteryProblem, batterySides, fireProblem, fireRollsNeeded, firingBatteries, resolveFire,
+} from '../../rules/gunnery.js';
+import {
+  AIM_HIGH, AIM_LOW, BALL, BOW_RAKE, FLEET_RULE, LEEWARD, STERN_RAKE, WINDWARD,
+} from '../../rules/gunnery-tables.js';
 import {
   resolveJuryRigStart, resolveWheelRepairStart, resolveWreckageClearing, wreckageClearingRollsNeeded,
 } from '../../rules/repairs.js';
 import { isMastLost, mastPlan } from '../../rules/sail-plan.js';
 import { resolveWaterlineSinking, waterlineSinkingRollsNeeded } from '../../rules/ship-upkeep.js';
-import { batteryOptions, shotName, shotOptions } from '../batteries.js';
+import { BATTERY_LABELS, shotName, shotOptions } from '../batteries.js';
 
 const GUNNERY = 'Gunnery';
 const DAMAGE = 'Damage';
 const SHOT_CHANGE_RULE = 'F.1.3';
 const WIND_GAUGE_RULE = 'Z.5';
+const BOATS_RULE = 'N';
 const WATERLINE_HITS_TO_CHECK = 3;
 const TARGET_SIDES = [['port', 'Port'], ['starboard', 'Starboard'], ['bow', 'Bow'], ['stern', 'Stern']];
 const AIM_OPTIONS = [[AIM_LOW, 'Low'], [AIM_HIGH, 'High']];
@@ -21,10 +28,11 @@ const RAKE_OPTIONS = [[null, 'No rake'], [BOW_RAKE, 'Bow rake'], [STERN_RAKE, 'S
 const GAUGE_OPTIONS = [[null, 'Neither'], [WINDWARD, 'Windward'], [LEEWARD, 'Leeward']];
 
 const usesShotChanges = ({ rules }) => rules.has(SHOT_CHANGE_RULE);
+const usesFleetGunnery = ({ rules }) => rules.has(FLEET_RULE);
 /** The ship's batteries, those that cannot fire now marked with the reason. */
 function batteriesToFire({ rules, time, table, ship, state }) {
   const problemOf = (side) => batteryProblem({ rules, time, wind: table.wind, firer: ship, firerState: state, side });
-  return batteryOptions(ship).map(([side, label]) => [side, label, problemOf(side)]);
+  return batterySides(ship, rules).map((side) => [side, BATTERY_LABELS[side], problemOf(side)]);
 }
 const firingSide = {
   name: 'side',
@@ -54,8 +62,17 @@ function fireInput(context, form) {
     firer: ship, firerState: state,
     target: game.ships.find((other) => other.id === form.otherShipId), targetState: table.ships[form.otherShipId],
     side: form.side, aim: form.aim, shot: shotFired(context, form), rangeCm: form.rangeCm, targetSide: form.targetSide,
-    rake: form.rake, gauge: form.gauge, isPartial: form.isPartial,
+    rake: form.rake, gauge: form.gauge, isPartial: form.isPartial, targetIsBoat: form.targetIsBoat,
   };
+}
+
+function fireNote(context) {
+  const declaration = usesShotChanges(context)
+    ? 'The battery fires the shot it has loaded; changing shot is an order (F.1.3). Declare the aim, then measure the range.'
+    : 'Declare the aim and the shot, then measure the range to the nearest part of the target.';
+  return usesFleetGunnery(context)
+    ? `${declaration} One roll serves the long guns and the carronades of the broadside (P.11).`
+    : declaration;
 }
 
 const shipInput = ({ rules, time, table, ship, state }) => ({ rules, time, wind: table.wind, ship, state });
@@ -65,11 +82,9 @@ const lostMasts = ({ ship, state }) => (mastPlan(ship.sails) ?? [])
 export const GUNNERY_ACTIONS = [
   {
     id: 'fire', group: GUNNERY, title: 'Fire', rule: 'F.9',
-    isOffered: ({ ship }) => batteryOptions(ship).length > 0,
+    isOffered: ({ ship, rules }) => batterySides(ship, rules).length > 0,
     problemBeforeMeasuring: (context, form) => batteriesToFire(context).find(([side]) => side === form.side)?.[2] ?? null,
-    note: (context) => (usesShotChanges(context)
-      ? 'The battery fires the shot it has loaded; changing shot is an order (F.1.3). Declare the aim, then measure the range.'
-      : 'Declare the aim and the shot, then measure the range to the nearest part of the target.'),
+    note: fireNote,
     fields: [
       firingSide,
       { name: 'otherShipId', kind: 'otherShip', label: 'Target' },
@@ -80,10 +95,15 @@ export const GUNNERY_ACTIONS = [
         text: (context, form) => shotName(shotFired(context, form)),
       },
       { name: 'rangeCm', kind: 'number', label: 'Range, cm', initial: 0, isRequired: true },
-      { name: 'targetSide', kind: 'select', label: 'Side of the target hit', options: () => TARGET_SIDES },
+      {
+        // The side hit only decides which guns are lost, and a fleet engagement tracks none (P.9).
+        name: 'targetSide', kind: 'select', label: 'Side of the target hit', options: () => TARGET_SIDES,
+        isShown: (context) => !usesFleetGunnery(context),
+      },
       { name: 'rake', kind: 'select', label: 'Rake', options: () => RAKE_OPTIONS },
       { name: 'gauge', kind: 'select', label: 'Firer is to', options: () => GAUGE_OPTIONS, isShown: ({ rules }) => rules.has(WIND_GAUGE_RULE) },
       { name: 'isPartial', kind: 'flag', label: 'Under half the target in arc', isShown: usesShotChanges },
+      { name: 'targetIsBoat', kind: 'flag', label: "The target is a ship's boat", isShown: ({ rules }) => rules.has(BOATS_RULE) },
     ],
     blockedReason: (context, form) => fireProblem(fireInput(context, form)),
     notices: (context, form) => firingBatteries(fireInput(context, form))
@@ -91,7 +111,11 @@ export const GUNNERY_ACTIONS = [
       .map((battery) => `The ${battery.label} do not fire: ${battery.problem.text} (${battery.problem.rule}).`),
     prepare: (context, form) => {
       const input = fireInput(context, form);
-      return { rollsNeeded: (rolls) => fireRollsNeeded(input, rolls), resolve: (rolls) => resolveFire(input, rolls) };
+      const fired = { attacked: { ship: input.target, state: input.targetState }, enemy: context.ship, attack: MERCHANT_ATTACKS.fire, rules: context.rules };
+      return {
+        rollsNeeded: (rolls) => fireRollsNeeded(input, rolls),
+        resolve: (rolls) => withMerchantSurrender(resolveFire(input, rolls), fired),
+      };
     },
   },
   {
@@ -100,7 +124,7 @@ export const GUNNERY_ACTIONS = [
     fields: [],
     prepare: (context) => {
       const input = shipInput(context);
-      return { rollsNeeded: (rolls) => damageCheckRollsNeeded(input, rolls), resolve: (rolls) => resolveDamageCheck(input, rolls) };
+      return { rollsNeeded: (rolls) => damageCheckRollsNeeded(input, rolls), resolve: (rolls) => withBoatsLost(resolveDamageCheck(input, rolls), context) };
     },
   },
   {

@@ -1,13 +1,15 @@
 // Grappling, cutting grapples and casting off a prize (rules/core/boarding.md I.1, I.5; grapple size
-// penalty Z.2.3 in rules/house-rules/boarding.md). A side is { ship, state, damageCasualties }.
+// penalty Z.2.3 in rules/house-rules/boarding.md; unarmed merchantmen strike when grappled, P.6.1b).
+// A side is { ship, state, damageCasualties }.
 
 import { AREA_STATES, grappleRank } from './boarding-tables.js';
 import {
   EXPANDED_BOARDING, ROLE_ATTACKER, ROLE_DEFENDER, allocateDefaultPools,
 } from './boarding-pools.js';
 import {
-  STATUS_CAPTURED, changesBetween, draftOf, grappleWith, missingRolls, payBoardingPenalty,
+  STATUS_CAPTURED, capture, changesBetween, draftOf, grappleWith, missingRolls, payBoardingPenalty,
 } from './boarding-state.js';
+import { MERCHANT_ATTACKS, merchantStrikesTo } from './merchants.js';
 
 export const HEADING_SAME = 'same';
 export const HEADING_OPPOSITE = 'opposite';
@@ -44,7 +46,7 @@ export function grappleRollsNeeded(input, rolls) {
   return missingRolls([roll], rolls);
 }
 
-/** Returns { working, changes, summary, success, threshold, contactSinceTurn }. */
+/** Returns { working, changes, summary, success, threshold, contactSinceTurn, surrendered }. */
 export function resolveGrapple(input, rolls) {
   const reason = grappleBlockedReason(input);
   if (reason) throw new Error(reason);
@@ -59,15 +61,19 @@ export function resolveGrapple(input, rolls) {
     });
   }
   const drafts = [draftOf(grappler), draftOf(target)];
+  const surrendered = success && merchantStrikesTo(target, grappler.ship, input.rules);
   if (success) working.push(...lockTogether(drafts, input));
+  if (surrendered) working.push(takeMerchantman(drafts));
   const verb = success ? 'grapples' : 'fails to grapple';
+  const surrender = surrendered ? ` ${target.ship.name} surrenders.` : '';
   return {
     working,
     changes: changesBetween([grappler, target], drafts),
-    summary: `${grappler.ship.name} ${verb} ${target.ship.name}.`,
+    summary: `${grappler.ship.name} ${verb} ${target.ship.name}.${surrender}`,
     success,
     threshold: chance.threshold,
     contactSinceTurn: success ? time.turn : null,
+    surrendered,
   };
 }
 
@@ -103,6 +109,16 @@ function lockTogether([grappler, target], { time, rules }) {
     working.push(...allocateDefaultPools(target, ROLE_DEFENDER, grappler.ship.id));
   }
   return working;
+}
+
+/** The grappled merchantman strikes to the ship alongside, which takes her (P.6.1b). Returns the working line. */
+function takeMerchantman([grappler, target]) {
+  capture(target, grappler);
+  return {
+    text: `${target.ship.name} is an unarmed merchantman ${MERCHANT_ATTACKS.grapple} by ${grappler.ship.name},`
+      + ' an armed enemy: she surrenders and is captured',
+    rule: 'P.6.1b',
+  };
 }
 
 /** Why `cutter` cannot try to cut the grapples holding her to `other`, or null. `input` is { cutter, other, time }. */

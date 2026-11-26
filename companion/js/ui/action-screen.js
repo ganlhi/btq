@@ -3,10 +3,15 @@ import { PHASES_PER_TURN } from '../rules/clock.js';
 import { gameState, record } from '../rules/game.js';
 import { withHullDamageQueued } from '../rules/damage-queue.js';
 import { BOARDING_ACTIONS } from './actions/boarding-actions.js';
+import { ANCHORING_ACTIONS } from './actions/anchoring-actions.js';
+import { AUXILIARY_ACTIONS } from './actions/auxiliary-actions.js';
 import { COLLISION_ACTIONS } from './actions/collision-actions.js';
 import { FIRE_ACTIONS } from './actions/fire-actions.js';
+import { FIRESHIP_ACTIONS } from './actions/fireship-actions.js';
+import { GAME_ACTIONS } from './actions/game-actions.js';
 import { GUNNERY_ACTIONS } from './actions/gunnery-actions.js';
 import { MOVEMENT_ACTIONS } from './actions/movement-actions.js';
+import { ORDNANCE_ACTIONS } from './actions/ordnance-actions.js';
 import { Field, NumberInput, Segmented, Select } from './components.js';
 import { GameBar } from './game-bar.js';
 import { RollSheet } from './roll-sheet.js';
@@ -24,6 +29,7 @@ import { RollSheet } from './roll-sheet.js';
  */
 export const ACTIONS = [
   ...GUNNERY_ACTIONS, ...BOARDING_ACTIONS, ...FIRE_ACTIONS, ...COLLISION_ACTIONS, ...MOVEMENT_ACTIONS,
+  ...AUXILIARY_ACTIONS, ...ANCHORING_ACTIONS, ...ORDNANCE_ACTIONS, ...FIRESHIP_ACTIONS, ...GAME_ACTIONS,
 ];
 
 export function actionContext(game, shipId) {

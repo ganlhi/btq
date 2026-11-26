@@ -1,5 +1,7 @@
 import { html } from '../../vendor/preact-htm.js';
 import { STAGES, activeShips, adjust, record } from '../rules/game.js';
+import { neverStrikes } from '../rules/merchants.js';
+import { isKedgingRollDue } from '../rules/shallow-water.js';
 
 const ENHANCED_FIRE_RULE = 'Z.11';
 const WIND_GAUGE_RULE = 'Z.5';
@@ -28,6 +30,9 @@ export function checksDue(game, table) {
         && { label: 'fire step', actionId: 'enhanced-fire' },
       isStartOfTurn && rules.has(WIND_GAUGE_RULE) && state.waterlineHits >= WATERLINE_HITS_TO_CHECK
         && !isDone('waterline-check', ship.id) && { label: 'waterline check', actionId: 'waterline-check' },
+      isStartOfTurn && isKedgingRollDue(state) && { label: 'kedging off, result', actionId: 'kedging-result' },
+      state.selfDestruction && table.turn >= state.selfDestruction.explosionRollsFromTurn
+        && state.selfDestruction.lastRollTurn !== table.turn && { label: 'explosion roll', actionId: 'explosion-roll' },
       isEndOfTurn && !usesEnhancedFire && isBurning && !state.shipAbandoned && !isDone('fire-fighting', ship.id)
         && { label: 'fight the fires', actionId: 'fire-fighting' },
       isEndOfTurn && friendsFouled.length > 0 && !isDone('release', ship.id) && { label: 'try to get free', actionId: 'release' },
@@ -38,7 +43,8 @@ export function checksDue(game, table) {
 /** Ships at 0 Surrender Points that have neither struck nor been told to fight on (H.1). */
 export const shipsThatMustStrike = (game, table) => activeShips(game, table).filter((ship) => {
   const state = table.ships[ship.id];
-  return state.surrenderPoints <= 0 && !state.fightsOn;
+  const enemies = game.ships.filter((other) => other.side !== ship.side);
+  return state.surrenderPoints <= 0 && !state.fightsOn && !neverStrikes(ship, enemies);
 });
 
 export function ChecksDue({ game, table, onChange }) {

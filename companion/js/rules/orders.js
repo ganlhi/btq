@@ -1,11 +1,14 @@
-// Movement orders: the five-phase split and the core turning limits (D.2, D.6.8, D.6.9).
+// Movement orders: the five-phase split and the core turning limits (D.2, D.6.8, D.6.9), with the
+// turn penalty at the scale in play (A.2) and the turning limit of the 1½-minute turn (P.5).
 // An order is { distance, turns: [{ phase, points }], phaseMoves }: points are positive to starboard
 // (clockwise) and negative to port; turns are made at the end of their phase.
 
 import { PHASES_PER_TURN } from './clock.js';
 import { COMPASS_POINTS } from './compass.js';
 import { shipClass } from './ship-classes.js';
+import { scaledDistance } from './scale.js';
 import { roundHalfUp } from './ship-stats.js';
+import { turningPointsPerPhase } from './time-scale.js';
 
 export const MAX_TURNS_PER_GAME_TURN = 2;
 const TURN_PENALTY_MM = 15;
@@ -38,7 +41,7 @@ export function turnPenalty(turns, maxBeforeTurns, rules) {
   const points = pointsTurned(turns);
   return rules.has(PERCENT_PENALTY_RULE)
     ? roundHalfUp(maxBeforeTurns * TURN_PENALTY_SHARE_OF_SPEED * points)
-    : points * TURN_PENALTY_MM;
+    : points * scaledDistance(TURN_PENALTY_MM, rules);
 }
 
 /**
@@ -54,7 +57,19 @@ export function orderProblems(order, limits, rules) {
     order.distance < limits.min && max >= limits.min && `Slower than the minimum of ${limits.min} mm.`,
     order.turns.length > MAX_TURNS_PER_GAME_TURN && `More than ${MAX_TURNS_PER_GAME_TURN} turns (D.2.3).`,
     turned > limits.turningPoints && `Turns ${turned} points; the ship has ${limits.turningPoints}.`,
+    ...phasesTurningTooMuch(order.turns, limits.turningPoints, rules),
   ].filter(Boolean);
+}
+
+/** P.5: in a 1½-minute turn no phase takes more than half of the ship's turning points. */
+function phasesTurningTooMuch(turns, turningPoints, rules) {
+  const most = turningPointsPerPhase(turningPoints, rules);
+  if (most === null) return [];
+  const phases = [...new Set(turns.map((turn) => turn.phase))];
+  return phases
+    .map((phase) => ({ phase, points: pointsTurned(turns.filter((turn) => turn.phase === phase)) }))
+    .filter(({ points }) => points > most)
+    .map(({ phase, points }) => `Turns ${points} points in phase ${phase}; at most ${most} in one phase (P.5).`);
 }
 
 /** Heading after the ordered turns. */

@@ -1,5 +1,6 @@
 // Musketry volleys of the expanded boarding combat (rules/house-rules/boarding.md Z.7.3, Z.7.4): both
 // grappled ships fire once in each of the two game turns after the grapple, before the melee.
+// Merchantmen fire no volley but receive them in full.
 
 import { volleyDice } from './boarding-tables.js';
 import {
@@ -8,6 +9,7 @@ import {
 } from './boarding-pools.js';
 import { soldierPercent } from './boarding-roll.js';
 import { changesBetween, draftOf, grappleWith, missingRolls, loseOfficer } from './boarding-state.js';
+import { isMerchantman } from './merchants.js';
 
 const D100 = 100;
 const VOLLEY_ROLL = 'volley';
@@ -37,7 +39,7 @@ export function volleyBlockedReason({ sides: [first, second], time, rules }) {
 
 export function volleyRollsNeeded(input, rolls) {
   if (volleyBlockedReason(input)) return [];
-  const needed = input.sides.flatMap((side) => [
+  const needed = input.sides.filter(firesVolley).flatMap((side) => [
     { key: volleyKey(side), label: `${side.ship.name}'s volley roll`, die: D100 },
     ...(isHit(side, rolls) ? casualtyRolls(side) : []),
   ]);
@@ -80,6 +82,8 @@ function casualtyRolls(side) {
   }));
 }
 
+const firesVolley = (side) => !isMerchantman(side.ship);
+
 const isHit = (side, rolls) => rolls[volleyKey(side)] <= hitChance(side.ship);
 
 const hitChance = (ship) => (
@@ -87,11 +91,16 @@ const hitChance = (ship) => (
 
 function fire(exchange, firer, enemy, rolls) {
   const { working, input: { rules, time } } = exchange;
+  exchange.hits[firer.ship.id] = false;
+  exchange.casualties[enemy.ship.id] = 0;
+  if (!firesVolley(firer)) {
+    working.push({ text: `${firer.ship.name} is a merchantman: she fires no volley`, rule: 'Z.7.3' });
+    return;
+  }
   const roll = rolls[volleyKey(firer)];
   const chance = hitChance(firer.ship);
   const hit = isHit(firer, rolls);
   exchange.hits[firer.ship.id] = hit;
-  exchange.casualties[enemy.ship.id] = 0;
   working.push({
     text: `${firer.ship.name}'s volley: d100 = ${roll}, hits on 1–${chance}: ${hit ? 'hit' : 'miss'}`,
     rule: 'Z.7.3',

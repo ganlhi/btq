@@ -1,5 +1,8 @@
 import { html } from '../../vendor/preact-htm.js';
 import { NATIONS } from '../../../shared/nations.js';
+import { MERCHANTMEN, pointValue } from '../rules/merchants.js';
+import { listedBoats } from '../rules/boats.js';
+import { NO_OARS, oaredTypes, oaredVessel } from '../rules/oared-vessels-table.js';
 import { SHIP_CLASSES, shipClass } from '../rules/ship-classes.js';
 import { gunLabel, shipStats, statsWorking } from '../rules/ship-stats.js';
 import { ConfirmButton, Field, LibraryFrame, NumberInput, Segmented, Select } from './components.js';
@@ -7,12 +10,25 @@ import { ConfirmButton, Field, LibraryFrame, NumberInput, Segmented, Select } fr
 const QUALITIES = [['crack', 'Crack'], ['experienced', 'Experienced'], ['inexperienced', 'Inexp.'], ['untrained', 'Untrained']];
 const POSITIONS = [['broadside', 'Broadside'], ['bow', 'Bow chasers'], ['stern', 'Stern chasers']];
 const GUN_TYPES = [['long', 'Long gun'], ['carronade', 'Carronade']];
+const WARSHIP = 'warship';
+const LETTER_OF_MARQUE = 'letterOfMarque';
+const MERCHANTMAN = 'merchant';
+const VESSEL_KINDS = [
+  [WARSHIP, 'Warship or privateer'], [LETTER_OF_MARQUE, 'Letter of marque'], [MERCHANTMAN, 'Merchantman'],
+];
+const MERCHANT_RULES = new Set([MERCHANTMEN]);
 const MULTI_DECK_CLASSES = ['1st rate', '2nd rate', '3rd rate', '4th rate'];
 const DEFAULT_CLASS = '5th rate';
 const NEW_GUN_GROUP = { count: 2, pounds: 12, carronade: false, position: 'broadside', lowerDeck: false };
 
 const nationOf = (id) => NATIONS.find((nation) => nation.id === id);
 const defaultQuality = (nation) => (nation.experienced ? 'experienced' : 'inexperienced');
+const isValuedAsMerchant = (ship) => Boolean(ship.merchant || ship.letterOfMarque);
+
+function vesselKind(ship) {
+  if (ship.merchant) return MERCHANTMAN;
+  return ship.letterOfMarque ? LETTER_OF_MARQUE : WARSHIP;
+}
 
 function newShip() {
   const nation = NATIONS[0];
@@ -64,6 +80,7 @@ function ShipEditor({ ship, onSave, onDelete }) {
   };
   const setClass = (className) => set({ className, sails: shipClass(className).sails });
   const setGroup = (index, changes) => set({ guns: ship.guns.map((group, i) => (i === index ? { ...group, ...changes } : group)) });
+  const setKind = (kind) => set({ merchant: kind === MERCHANTMAN, letterOfMarque: kind === LETTER_OF_MARQUE });
   const hasDecks = MULTI_DECK_CLASSES.includes(ship.className);
 
   return html`
@@ -83,9 +100,12 @@ function ShipEditor({ ship, onSave, onDelete }) {
         <${Field} label="Soldiers"><${NumberInput} value=${ship.soldiers ?? 0} width=${4.5} onChange=${(soldiers) => set({ soldiers })} /><//>
         <${Field} label="Crew quality"><${Segmented} value=${ship.quality} options=${QUALITIES} onChange=${(quality) => set({ quality })} /><//>
       </div>
-      <div class="row">
-        <label class="rule"><input type="checkbox" checked=${Boolean(ship.merchant)}
-          onChange=${(event) => set({ merchant: event.target.checked })} /> Merchant crew (Z.14)</label>
+      <div class="row wrap">
+        <${Field} label="Vessel (P.6, Z.14)"><${Segmented} value=${vesselKind(ship)} options=${VESSEL_KINDS} onChange=${setKind} /><//>
+        <${Field} label="Boats (N)"><${NumberInput} value=${ship.boats ?? listedBoats(ship) ?? 0} width=${4}
+          onChange=${(boats) => set({ boats })} /><//>
+        <${Field} label="Oars (N)"><${Select} value=${ship.oaredType ?? oaredVessel(ship)?.type ?? NO_OARS}
+          options=${[[NO_OARS, 'No oars'], ...oaredTypes(ship)]} onChange=${(oaredType) => set({ oaredType })} /><//>
         <label class="rule"><input type="checkbox" checked=${Boolean(ship.specialCaptain)}
           onChange=${(event) => set({ specialCaptain: event.target.checked })} /> Special captain (Z.14)</label>
       </div>
@@ -116,13 +136,17 @@ function ShipEditor({ ship, onSave, onDelete }) {
 function DerivedStats({ ship }) {
   if (ship.tonnage === 0 || ship.sails === 0) return html`<p class="muted">Enter the tonnage and the sails to see the derived values.</p>`;
   const stats = shipStats(ship);
+  const merchantValue = isValuedAsMerchant(ship) ? pointValue(ship, MERCHANT_RULES) : null;
   const values = [
     ['HVN', stats.hvn], ['GDN', stats.gdn ?? 'no guns'], ['SVN', stats.svn], ['NGM', stats.ngm],
-    ['PVN', stats.pvn.toLocaleString('en')], ['Agility', `${stats.agility} points`],
+    ['PVN', stats.pvn.toLocaleString('en')],
+    ...(merchantValue ? [['PVN with P.6', merchantValue.pvn.toLocaleString('en')]] : []),
+    ['Agility', `${stats.agility} points`],
   ];
+  const working = [...statsWorking(ship), ...(merchantValue?.working ?? [])];
   return html`
     <span class="label">Derived</span>
     <dl class="pairs">${values.map(([name, value]) => html`<dt>${name}</dt><dd class="num">${value}</dd>`)}</dl>
     <span class="label">Working</span>
-    <div class="working">${statsWorking(ship).map((line) => html`<p>${line.text} <span class="rule-id">${line.rule}</span></p>`)}</div>`;
+    <div class="working">${working.map((line) => html`<p>${line.text} <span class="rule-id">${line.rule}</span></p>`)}</div>`;
 }

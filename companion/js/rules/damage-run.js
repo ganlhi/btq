@@ -3,7 +3,7 @@
 
 import { describeTable, diceFrom, percentTable, readTable } from './dice.js';
 import { sailNames } from './ship-classes.js';
-import { shipStats } from './ship-stats.js';
+import { statsForTimeScale } from './time-scale.js';
 
 const PERCENT_DIE = 100;
 
@@ -11,7 +11,7 @@ const PERCENT_DIE = 100;
 export function startRun(input, rolls) {
   return {
     ...input,
-    stats: shipStats(input.ship),
+    stats: statsForTimeScale(input.ship, input.rules),
     draft: structuredClone(input.state),
     dice: diceFrom(rolls),
     working: [],

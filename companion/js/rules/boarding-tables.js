@@ -1,5 +1,6 @@
-// Tables for grappling and boarding: areas (I.4, Z.7.2), casualty factors (Z.10), crew quality (Z.1.1),
-// grapple ranks (Z.2.3) and volley dice (Z.7.4) per class (rules/data/ship-types.md, class lookup).
+// Tables for grappling and boarding: areas (I.4, Z.7.2), casualty factors (Z.10, with the variants U.2
+// and P.5), crew quality (Z.1.1), grapple ranks (Z.2.3) and volley dice (Z.7.4) per class
+// (rules/data/ship-types.md, class lookup).
 
 import { NATIONS, NBCF_TABLES } from '../../../shared/nations.js';
 
@@ -24,6 +25,10 @@ const NBCF_COLUMN_NAMES = {
   baltic: 'Sweden / Denmark / Russia',
   other: 'Default',
 };
+
+const AMERICAN_REVOLUTION = 'U';
+const SHORT_TIME_SCALE = 'P.5';
+const SHORT_TIME_SCALE_FACTOR = 3;
 
 // The wiki's "small craft" values, also used for the classes it gives no value for.
 const SMALL_CRAFT_GRAPPLE_RANK = 8;
@@ -65,13 +70,27 @@ export function volleyDice(className) {
 }
 
 /**
- * Boarding casualty factor of a nation for an adjusted d100 (Z.10, in force for all boarding by DISC-18).
- * A roll adjusted below the lowest band reads the worst factor.
+ * Boarding casualty factor of a nation for an adjusted d100 (Z.10, in force for all boarding by DISC-18):
+ * { factor, column, text }, text being the reading as it is worded in the working.
+ * A roll adjusted below the lowest band reads the worst factor. In the American Revolution some nations
+ * read the British column (U.2); the 1½-minute turn triples every factor (P.5).
  */
-export function boardingFactor(nationId, adjustedRoll) {
+export function boardingFactor(nationId, adjustedRoll, rules) {
   const nation = NATIONS.find((entry) => entry.id === nationId);
   if (!nation) throw new Error(`Unknown nation: ${nationId}`);
-  const bands = NBCF_TABLES[nation.boarding];
-  const [, factor] = bands.find(([band]) => adjustedRoll >= Number.parseInt(band, 10)) ?? bands.at(-1);
-  return { factor, column: NBCF_COLUMN_NAMES[nation.boarding] };
+  const usesRevolutionColumn = rules.has(AMERICAN_REVOLUTION) && nation.revolutionBoarding !== undefined;
+  const columnId = usesRevolutionColumn ? nation.revolutionBoarding : nation.boarding;
+  const bands = NBCF_TABLES[columnId];
+  const [, tableFactor] = bands.find(([band]) => adjustedRoll >= Number.parseInt(band, 10)) ?? bands.at(-1);
+  const column = NBCF_COLUMN_NAMES[columnId];
+  const columnNote = usesRevolutionColumn ? `${column}, U.2` : column;
+  if (!rules.has(SHORT_TIME_SCALE)) {
+    return { factor: tableFactor, column, text: `factor ${tableFactor} (${columnNote})` };
+  }
+  const factor = tableFactor * SHORT_TIME_SCALE_FACTOR;
+  return {
+    factor,
+    column,
+    text: `factor ${tableFactor} × ${SHORT_TIME_SCALE_FACTOR} = ${factor} (${columnNote}, P.5)`,
+  };
 }

@@ -6,7 +6,7 @@ import { boardingAreasAgainst } from './boarding.js';
 import {
   EXPANDED_BOARDING, POOL_LABELS, commitReserve, fitPools, poolsAgainst, takePoolCasualties,
 } from './boarding-pools.js';
-import { factorRoll } from './boarding-roll.js';
+import { attackingFactorRoll, factorRoll } from './boarding-roll.js';
 import { changesBetween, draftOf, missingRolls } from './boarding-state.js';
 import { roundHalfUp } from './ship-stats.js';
 
@@ -61,8 +61,8 @@ export function resolveCounterBoarding(input, rolls) {
 
   const { reserve } = poolsAgainst(defender.state, attacker.ship.id);
   const { boardingParty } = poolsAgainst(attacker.state, defender.ship.id);
-  const sortie = strike(defender, reserve, POOL_LABELS.reserve, rolls, input);
-  const reply = strike(attacker, boardingParty, POOL_LABELS.boardingParty, rolls, input);
+  const sortie = strike(defender, reserve, POOL_LABELS.reserve, sortieRoll(defender, rolls, input));
+  const reply = strike(attacker, boardingParty, POOL_LABELS.boardingParty, replyRoll(attacker, rolls, input));
   working.push(...sortie.lines, ...reply.lines);
   const casualties = {
     [attacker.ship.id]: takePoolCasualties(attacker, defender.ship.id, ['boardingParty'], sortie.inflicted),
@@ -87,8 +87,12 @@ export function resolveCounterBoarding(input, rolls) {
 const areaFoughtOver = (defenderState, attackerId) => (
   boardingAreasAgainst(defenderState, attackerId).findIndex((holder) => holder !== AREA_STATES.attacker));
 
-function strike(side, crew, poolLabel, rolls, { time, rules }) {
-  const { factor, line } = factorRoll(side, rolls[rollKey(side)], time, rules);
+/** The Reserve that sorties is the side attacking: a merchantman's sortie rolls at −20 (Z.10). */
+const sortieRoll = (side, rolls, { time, rules }) => attackingFactorRoll(side, rolls[rollKey(side)], time, rules);
+
+const replyRoll = (side, rolls, { time, rules }) => factorRoll(side, rolls[rollKey(side)], time, rules);
+
+function strike(side, crew, poolLabel, { factor, line }) {
   const inflicted = roundHalfUp(crew / factor);
   const formula = {
     text: `${side.ship.name}'s ${poolLabel} inflicts ${crew} ÷ ${factor} → ${inflicted} casualties`,

@@ -81,7 +81,7 @@ test('first broadside: +50 for an experienced crew, capped at 100 (F.3.1, DISC-0
 });
 
 test('range bands per calibre follow the charts (F.5) and the alternate ranges (Z.4)', () => {
-  const band = (group, cm, ids = []) => rangeBand(rangeChart(group, rules(...ids)).limits, cm);
+  const band = (group, cm, ids = []) => rangeBand(rangeChart(group, rules(...ids)), cm);
   assert.equal(band(longGuns(2, 18), 2), 'pointBlank');
   assert.equal(band(longGuns(2, 18), 25), 'close');
   assert.equal(band(longGuns(2, 18), 25.1), 'medium');
@@ -230,7 +230,9 @@ test('lower-deck guns: shut in a gale, and from a fresh breeze to windward under
   assert.deepEqual(guns({ wind: wind('Gale') }), [0, 10]);
   assert.deepEqual(guns({ wind: wind('Fresh breeze') }), [10, 10]);
   assert.deepEqual(guns({ wind: wind('Fresh breeze'), rules: rules('Z.5'), gauge: 'windward' }), [0, 10]);
-  assert.deepEqual(guns({ wind: wind('Gale'), rules: rules('Z.5'), gauge: 'leeward' }), [10, 10]);
+  // A two-decked fifth rate: in a gale a fourth rate or above also loses her largest calibre (C.3.2).
+  const old44 = { ...firer, className: '5th rate' };
+  assert.deepEqual(guns({ firer: old44, wind: wind('Gale'), rules: rules('Z.5'), gauge: 'leeward' }), [10, 10]);
   assert.match(sideProblem(fireOf({ firer: shipOf({ className: 'Brig' }), wind: wind('Gale') })), /Unrated/);
 });
 

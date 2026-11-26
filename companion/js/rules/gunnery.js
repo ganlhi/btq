@@ -1,43 +1,54 @@
 // A fire action (rules/core/gunnery.md F.1–F.9; house rules gunnery.md, raking.md, wind-gauge.md,
 // crew-quality.md). One side of a ship fires at one target; each calibre is resolved on its own.
+// In a fleet engagement (rules/variants/fleet-engagement.md P.9–P.11) the long guns and the carronades
+// of a broadside are resolved instead, on one roll and by their weight.
 //
 // input: {
 //   rules, time, wind, firer, firerState, target, targetState,
 //   side,           the firing side: 'port' | 'starboard' | 'bow' | 'stern'
 //   aim, shot,      an AIMS entry and a SHOT_TYPES id
-//   rangeCm,        measured after the declaration (F.1.2), in cm at 1/1200
+//   rangeCm,        measured after the declaration (F.1.2), in cm on the table (the charts follow A.2)
 //   targetSide,     the side of the target that is hit
 //   rake,           null, or a RAKES entry when the fire comes within the target's bow or stern arc
 //   gauge,          a GAUGES entry; read only while Z.5 is on
 //   isPartial,      under half of the target's hull is in arc (F.1.3)
+//   targetIsBoat,   the target is a ship's boat (N.1.7); read only while N is on
 // }
-// Rolls: 'hit:<gun group index>' (d100) per calibre beyond point blank, then 'goingHigh' and 'waterline'.
+// Rolls: 'hit:<gun group index>' (d100) per calibre beyond point blank, or one 'hit' for the ship in a
+// fleet engagement, then 'goingHigh' and 'waterline'.
 
 import { NATIONS } from '../../../shared/nations.js';
 import { currentQuality } from './boarding-state.js';
 import { PHASES_PER_TURN, tickOf, timeOf } from './clock.js';
+import { batteryManning } from './crew-assignment.js';
+import { damageCasualties } from './crew-losses.js';
 import { diceFrom } from './dice.js';
+import { GUN_CLASSES, gunneryEffectiveness, gunsOfClass, weightOfClass } from './fleet-gunnery.js';
 import { STATUSES } from './statuses.js';
 import { damagePacket } from './gunnery-state.js';
 import {
-  AIM_HIGH, BALL, BAND_NAMES, CLOSE, CLOSE_RANGE_BONUS, CREW_TIER_NGM, DISMASTED_ROLL_FACTOR, DOUBLE,
-  ENHANCED_RAKE_MULTIPLIERS, EXTREME, FIRST_BROADSIDE_BONUS, FULL_SAIL_SAIL_DAMAGE_FACTOR, GOING_HIGH_BY_GAUGE,
-  LEEWARD, LONG,
+  AGROUND_PENALTY, AIM_HIGH, AT_ANCHOR_BONUS, BALL, BAND_NAMES, BOAT_TARGET_PENALTY, CLOSE, CLOSE_RANGE_BONUS,
+  CREW_TIER_NGM, DISMASTED_ROLL_FACTOR, DOUBLE, ENHANCED_RAKE_MULTIPLIERS, EXTREME, FIRST_BROADSIDE_BONUS,
+  FLEET_RULE, FULL_SAIL_SAIL_DAMAGE_FACTOR, GOING_HIGH_BY_GAUGE, LEEWARD, LONG,
   MAX_DOUBLE_SHOT_TURNS_IN_A_ROW, MAX_FIRING_ROLL, MEDIUM, MERCHANT_NGM, PARTIAL_BROADSIDE_FACTOR, POINT_BLANK,
-  RAKE_CREW_TOLL, RAKE_MULTIPLIERS, RANGE_MODIFIERS, SMOKE_NGM, WATERLINE_BONUS, WATERLINE_HIT_UP_TO,
+  RAKE_CREW_TOLL, RAKE_MULTIPLIERS, SMOKE_NGM, WATERLINE_BONUS, WATERLINE_HIT_UP_TO,
   WIND_GAUGE_NGM, WINDWARD, foulingPenalty, goingHighPctByD100, goingHighPctByD6, isWithin, rangeBand, rangeChart,
-  shotType,
+  rangeModifiers, shotType,
 } from './gunnery-tables.js';
+import { nationalityModifier, usesNapoleonicTable } from './nationality-modifier.js';
 import { isDismasted } from './sail-plan.js';
-import { isRated } from './ship-rates.js';
-import { gunLabel, gunneryModifier, gunsBySide, roundHalfUp } from './ship-stats.js';
+import { SHIPS_OF_THE_LINE, isRated } from './ship-rates.js';
+import { armedSides, gunLabel, gunsBySide, roundHalfUp } from './ship-stats.js';
+import { statsForTimeScale, turnsPerFire } from './time-scale.js';
 
 const ACTIVE = STATUSES[0];
 const GALE = 'Gale';
 const HEAVY_WEATHER = ['Fresh breeze', GALE];
+const FOURTH_RATE_OR_ABOVE = [...SHIPS_OF_THE_LINE, '4th rate'];
 const BROADSIDES = ['port', 'starboard'];
 const SEASONED_QUALITIES = ['crack', 'experienced'];
 const PERCENT = 100;
+const FLEET_ROLL = 'hit';
 
 const HULL = 'hull';
 const SAIL = 'sail';
@@ -46,6 +57,7 @@ export const DAMAGE_COLUMNS = [HULL, SAIL, CREW];
 
 const num = (value) => String(Math.round(value * PERCENT) / PERCENT);
 const isBroadside = (side) => BROADSIDES.includes(side);
+const isFleet = ({ rules }) => rules.has(FLEET_RULE);
 const sideName = (side) => (isBroadside(side) ? `${side} broadside` : `${side} chasers`);
 
 export const fireRollsNeeded = (input, rolls = {}) => fire(input, rolls).needed;
@@ -63,7 +75,9 @@ function fire(input, rolls) {
   const dice = diceFrom(rolls);
   const working = [];
   const context = { input, dice, working, shipNgm: shipModifier(input, working) };
-  const batteries = firingBatteries(input).map((battery) => withDamage(withHits(battery, context), context));
+  const batteries = isFleet(input)
+    ? withFleetDamage(firingBatteries(input), context)
+    : firingBatteries(input).map((battery) => withDamage(withHits(battery, context), context));
   const fired = batteries.filter((battery) => battery.damage !== undefined);
   const unfinished = { needed: dice.needed, working, changes: {}, summary: '', batteries, damage: null, rake: null };
   if (dice.needed.length > 0) return unfinished;
@@ -108,22 +122,35 @@ export function fireProblem(input) {
 export function batteryProblem(input) {
   const { rules, time, firerState, side } = input;
   const isChangingShot = rules.has('F.1.3') && firerState.shotChangedTurn[side] === time.turn;
-  return sideProblem(input) ?? (isChangingShot ? 'Changing shot this turn (F.1.3)' : null);
+  return sideProblem(input) ?? (isChangingShot ? 'Changing shot this turn (F.1.3)' : null) ?? manningOf(input)?.problem ?? null;
 }
 
-/** Why this side cannot fire now whatever the shot and range (F.2, C.3.2), or null. */
-export function sideProblem({ rules, time, wind, firer, firerState, side }) {
+/** The sides a ship may fire from: those that mount guns; no chasers in a fleet engagement (P.9). */
+export const batterySides = (ship, rules) => (
+  armedSides(ship).filter((side) => isBroadside(side) || !rules.has(FLEET_RULE)));
+
+/** Why this side cannot fire now whatever the shot and range (F.2, C.3.2, P.5, P.9), or null. */
+export function sideProblem(input) {
+  const { rules, time, wind, firer, firerState, side } = input;
   if (firerState.status !== ACTIVE) return `${firer.name} is ${firerState.status.toLowerCase()}`;
+  if (isFleet(input) && !isBroadside(side)) return 'Chasers are not used in a fleet engagement (P.9)';
   if (wind.strength === GALE && !isRated(firer.className)) return 'Unrated ships cannot fire in a gale (C.3.2)';
   if (tickOf(time) < firerState.readyToFireTick[side]) {
     const ready = timeOf(firerState.readyToFireTick[side]);
-    return `Reloading until turn ${ready.turn}, phase ${ready.phase} (F.2.2)`;
+    const rule = turnsPerFire(firer, rules) > 1 ? 'P.5' : 'F.2.2';
+    return `Reloading until turn ${ready.turn}, phase ${ready.phase} (${rule})`;
   }
-  // F.2.3 gives way to manning when crew assignment is in use.
-  const otherBroadsideFired = isBroadside(side)
-    && BROADSIDES.some((other) => other !== side && firerState.lastFiredTurn[other] === time.turn);
-  if (otherBroadsideFired && !rules.has('M')) return 'The other broadside has fired this turn (F.2.3)';
-  return null;
+  return isHeldByOtherBroadside(input) ? 'The other broadside has fired (F.2.3)' : null;
+}
+
+/**
+ * F.2.3: one broadside per turn, or per two turns for a ship that fires every other turn (P.5). The rule
+ * gives way to manning when crew assignment is in use, and does not bind a ship at anchor (F.7.1).
+ */
+function isHeldByOtherBroadside({ rules, time, firer, firerState, side }) {
+  if (!isBroadside(side) || rules.has('M') || firerState.isAnchored === true) return false;
+  const firstTurnOfThePeriod = Math.max(1, time.turn - turnsPerFire(firer, rules) + 1);
+  return BROADSIDES.some((other) => other !== side && firerState.lastFiredTurn[other] >= firstTurnOfThePeriod);
 }
 
 function shotProblem(input) {
@@ -153,16 +180,38 @@ function rangeProblem(input) {
 }
 
 /**
- * The calibres mounted on the firing side, before any dice:
- * { index, label, group, guns, shot, band, rangeRule } or, when the calibre stays silent, { …, problem }.
+ * What fires from the side, before any dice: its calibres, { index, label, group, guns, shot, band, rangeRule },
+ * or in a fleet engagement its gun classes, { index, label, group, guns, weight, weightName, shot, band,
+ * rangeRule }. A battery that stays silent is { …, problem }.
  */
 export function firingBatteries(input) {
+  const batteries = isFleet(input) ? gunClassesMounted(input) : calibresMounted(input);
+  return batteries.map((battery) => inRange(battery, input));
+}
+
+function calibresMounted(input) {
   const able = gunsAbleToFire(input);
   const mounted = gunsBySide(input.firer)[input.side];
   return input.firer.guns
     .map((group, index) => ({ index, label: gunLabel(group), group, guns: able[index] }))
-    .filter((battery) => mounted[battery.index] > 0)
-    .map((battery) => inRange(battery, input));
+    .filter((battery) => mounted[battery.index] > 0);
+}
+
+/** P.11: the long guns and the carronades of the broadside, by weight of metal; no gun is tracked on its own. */
+function gunClassesMounted(input) {
+  const { firer, side } = input;
+  const able = gunsBehindOpenPorts(input);
+  const count = (guns) => guns.reduce((sum, ofGroup) => sum + ofGroup, 0);
+  return GUN_CLASSES
+    .filter((gunClass) => count(gunsOfClass(firer, gunClass, gunsBySide(firer)[side])) > 0)
+    .map((gunClass) => ({
+      index: gunClass.id,
+      label: gunClass.label,
+      group: { carronade: gunClass.carronade },
+      guns: count(gunsOfClass(firer, gunClass, able)),
+      weight: weightOfClass(firer, gunClass, able),
+      weightName: gunClass.weightName,
+    }));
 }
 
 function inRange(battery, input) {
@@ -170,7 +219,7 @@ function inRange(battery, input) {
   if (battery.guns === 0) return silent('has no gun able to fire', 'F.2.6');
   const chart = rangeChart(battery.group, input.rules);
   if (!chart) return silent('has no range chart', 'F.5');
-  const band = rangeBand(chart.limits, input.rangeCm);
+  const band = rangeBand(chart, input.rangeCm);
   if (!band) return silent(`is out of range at ${input.rangeCm} cm`, chart.rule);
   const shot = shotFiredBy(battery.group, input);
   if (!isWithin(band, shot.maxBand)) {
@@ -186,18 +235,39 @@ function shotFiredBy(group, { rules, shot }) {
 
 /** Guns per gun group that can fire from the side: mounted, not knocked out, ports open, not at a fire. */
 function gunsAbleToFire(input) {
+  const { firer, firerState } = input;
+  const guns = withoutGunsAtFires(gunsBehindOpenPorts(input), firer.guns, firerState.fires.length);
+  const manning = manningOf(input);
+  return manning ? guns.map((able, index) => Math.min(able, manning.guns[index])) : guns;
+}
+
+/** How the battery is manned under crew assignment (M); null when that rule is off. */
+function manningOf({ rules, time, firer, firerState, side }) {
+  return batteryManning({
+    ship: firer, state: firerState, side, time, rules,
+    damageCasualties: damageCasualties(firer, firerState, rules).casualties,
+  });
+}
+
+/** Guns per gun group still mounted on the side that the weather lets fire (C.3.2). */
+function gunsBehindOpenPorts(input) {
   const { firer, firerState, side } = input;
   const standing = gunsBySide(firer)[side].map((mounted, index) => mounted - firerState.gunsLost[side][index]);
-  const behindOpenPorts = areLowerPortsClosed(input)
-    ? standing.map((guns, index) => (firer.guns[index].lowerDeck ? 0 : guns))
-    : standing;
-  return withoutGunsAtFires(behindOpenPorts, firer.guns, firerState.fires.length);
+  const isShut = (group) => (areLowerPortsClosed(input) && group.lowerDeck) || isTooHeavyForTheWeather(group, input);
+  return standing.map((guns, index) => (isShut(firer.guns[index]) ? 0 : guns));
 }
 
 /** C.3.2: lower decks are shut in a gale; Z.5.3: from a fresh breeze, but never to leeward. */
 function areLowerPortsClosed({ rules, wind, gauge }) {
   if (!rules.has('Z.5')) return wind.strength === GALE;
   return HEAVY_WEATHER.includes(wind.strength) && gauge !== LEEWARD;
+}
+
+/** C.3.2: in a gale a two-decker of fourth rate or above may not use her largest-calibre guns. */
+function isTooHeavyForTheWeather(group, { wind, firer }) {
+  const isTwoDecker = firer.guns.some((other) => other.lowerDeck);
+  if (wind.strength !== GALE || !isTwoDecker || !FOURTH_RATE_OR_ABOVE.includes(firer.className)) return false;
+  return group.pounds === Math.max(...firer.guns.map((other) => other.pounds));
 }
 
 /** Each fire aboard keeps one gun of the side from firing (L.2.4); the lightest guns are given up first. */
@@ -228,10 +298,10 @@ function shipModifier(input, working) {
 
 function baseModifier({ rules, firer }) {
   const specialCaptain = NATIONS.find((nation) => nation.id === firer.nation)?.specialCaptain;
-  if (rules.has('Z.14') && firer.specialCaptain && specialCaptain) {
+  if (rules.has('Z.14') && usesNapoleonicTable(rules) && firer.specialCaptain && specialCaptain) {
     return { value: Number(specialCaptain[1]), text: specialCaptain[0], rule: 'Z.14' };
   }
-  return { value: gunneryModifier(firer), text: firer.service, rule: 'F.9.1' };
+  return nationalityModifier(firer, rules);
 }
 
 function shipAdjustments(input) {
@@ -283,7 +353,7 @@ function withHits(battery, context) {
   if (roll === undefined) return battery;
 
   const modifiedRoll = modifiedFiringRoll(roll, battery, context);
-  const rangeModifier = RANGE_MODIFIERS[band];
+  const rangeModifier = rangeModifiers(input.rules)[band];
   const exact = (modifiedRoll / PERCENT) * rangeModifier * guns;
   const hits = roundHalfUp(exact);
   working.push({
@@ -298,15 +368,23 @@ function modifiedFiringRoll(roll, battery, { input, working }) {
   const { label } = battery;
   const isShipDismasted = isDismasted(input.firer, input.firerState);
   const firstBroadside = firstBroadsideOf(input);
+  const { rules, firerState } = input;
   const bonuses = [
     battery.band === CLOSE && { value: CLOSE_RANGE_BONUS, text: 'Close range', rule: 'F.6' },
     firstBroadside.hasBonus && { value: FIRST_BROADSIDE_BONUS, text: 'first broadside', rule: 'F.3.1' },
+    firerState.isAnchored === true && { value: AT_ANCHOR_BONUS, text: 'firing at anchor', rule: 'F.7.1' },
+    firerState.isAground === true && { value: AGROUND_PENALTY, text: 'firing aground', rule: 'J.2.3' },
+    rules.has('N') && input.targetIsBoat === true && {
+      value: BOAT_TARGET_PENALTY, text: "the target is a ship's boat", rule: 'N.1.7',
+    },
   ].filter(Boolean);
 
   if (isShipDismasted) {
     working.push({ text: `${label}: roll ${roll} halved, the ship is dismasted`, rule: 'E.2.7' });
   }
-  bonuses.forEach(({ value, text, rule }) => working.push({ text: `${label}: +${value} to the roll, ${text}`, rule }));
+  bonuses.forEach(({ value, text, rule }) => {
+    working.push({ text: `${label}: ${value < 0 ? '−' : '+'}${Math.abs(value)} to the roll, ${text}`, rule });
+  });
   if (firstBroadside.isFirst && !firstBroadside.hasBonus) {
     working.push({ text: `${label}: first broadside, but no bonus for ${firstBroadside.quality} crew`, rule: 'F.3.2' });
   }
@@ -315,7 +393,16 @@ function modifiedFiringRoll(roll, battery, { input, working }) {
   const modified = Math.min(MAX_FIRING_ROLL, Math.max(0, sum));
   const cap = sum > MAX_FIRING_ROLL ? `, capped at ${MAX_FIRING_ROLL}` : '';
   working.push({ text: `${label}: roll ${roll} → ${num(sum)}${cap}`, rule: 'F.9' });
-  return modified;
+  return withShortGunCrews(modified, label, { input, working });
+}
+
+/** A battery short of men hits less often (M.3.3, Z.9). */
+function withShortGunCrews(modifiedRoll, label, { input, working }) {
+  const manning = manningOf(input);
+  if (!manning?.line) return modifiedRoll;
+  const manned = (modifiedRoll * manning.hitPercent) / PERCENT;
+  working.push({ text: `${label}: ${manning.line.text}: ${num(modifiedRoll)} × ${manning.hitPercent}% = ${num(manned)}`, rule: manning.line.rule });
+  return manned;
 }
 
 /** Whether this is the ship's first broadside of the game, and whether her crew earns the bonus for it (F.3). */
@@ -330,27 +417,38 @@ function firstBroadsideOf({ rules, time, firer, firerState, side }) {
 
 function withDamage(battery, context) {
   if (battery.hits === undefined) return battery;
-  const { input, working } = context;
-  const { label, hits, group, shot } = battery;
   const ngm = batteryModifier(battery, context);
-  const shotModifier = input.rules.has('Z.3') ? shot.rebalanced : shot.modifier;
+  const factors = [
+    { symbol: 'H', value: battery.hits },
+    { symbol: 'P', value: battery.group.pounds },
+    { symbol: 'N', value: ngm },
+    { symbol: 'S', value: shotModifierOf(battery, context.input) },
+  ];
+  return withDamagePoints({ ...battery, ngm }, factors, 'F.9', context);
+}
+
+const shotModifierOf = ({ shot }, { rules }) => (rules.has('Z.3') ? shot.rebalanced : shot.modifier);
+
+/** The damage points of a battery: the product of `factors` ({ symbol, value }), a rake and a partial broadside. */
+function withDamagePoints(battery, factors, rule, { input, working }) {
+  const { label } = battery;
   const rake = rakeOf(battery, input);
-  const factors = [hits, group.pounds, ngm, shotModifier, ...(rake ? [rake.multiplier] : [])];
-  const exact = factors.reduce((product, factor) => product * factor, 1);
+  const allFactors = rake ? [...factors, { symbol: 'rake', value: rake.multiplier }] : factors;
+  const exact = allFactors.reduce((product, { value }) => product * value, 1);
   const whole = roundHalfUp(exact);
 
   if (rake) working.push({ text: `${label}: ${input.rake} rake × ${rake.multiplier}`, rule: rake.rule });
   working.push({
-    text: `${label}: damage = H × P × N × S${rake ? ' × rake' : ''} = ${factors.map(num).join(' × ')}`
-      + ` = ${num(exact)} → ${whole}`,
-    rule: 'F.9',
+    text: `${label}: damage = ${allFactors.map(({ symbol }) => symbol).join(' × ')}`
+      + ` = ${allFactors.map(({ value }) => num(value)).join(' × ')} = ${num(exact)} → ${whole}`,
+    rule,
   });
   const damage = input.isPartial && input.rules.has('F.1.3') ? roundHalfUp(whole * PARTIAL_BROADSIDE_FACTOR) : whole;
   if (damage !== whole) {
     const text = `${label}: partial broadside, ${whole} × ${PARTIAL_BROADSIDE_FACTOR} → ${damage}`;
     working.push({ text, rule: 'F.1.3' });
   }
-  return { ...battery, ngm, damage, column: columnOf(battery, input), hasRaked: Boolean(rake) };
+  return { ...battery, damage, column: columnOf(battery, input), hasRaked: Boolean(rake) };
 }
 
 /** Ball fired into a bow or stern at Close range or nearer rakes (F.6.2); chasers too (P.1). */
@@ -364,6 +462,64 @@ function rakeOf(battery, { rules, rake, side }) {
 function columnOf(battery, { aim }) {
   if (battery.shot.hitsCrewOnly) return CREW;
   return aim === AIM_HIGH || !isWithin(battery.band, MEDIUM) ? SAIL : HULL;
+}
+
+// ---- Fleet engagement (P.11) ----
+
+/** One d100 serves both gun classes; each takes its own range band, and so its own bonus at Close range. */
+function withFleetDamage(batteries, context) {
+  const { input, dice, working } = context;
+  const firing = batteries.filter((battery) => !battery.problem);
+  const needsRoll = firing.some((battery) => battery.band !== POINT_BLANK);
+  const roll = needsRoll
+    ? dice.roll({ key: FLEET_ROLL, label: `Firing roll, ${sideName(input.side)}`, die: PERCENT })
+    : null;
+  const effectiveness = firing.length > 0 && roll !== undefined ? effectivenessOf(input, working) : null;
+  return batteries.map((battery) => withFleetDamagePoints(battery, { roll, effectiveness }, context));
+}
+
+function effectivenessOf({ rules, firer, firerState }, working) {
+  const { hvn } = statsForTimeScale(firer, rules);
+  const effectiveness = gunneryEffectiveness(firerState.hullDamage, hvn);
+  const text = `GEN = 1 − hull damage ${firerState.hullDamage} ÷ HVN ${hvn} = ${decimal(effectiveness)}`;
+  working.push({ text, rule: 'P.9' });
+  return effectiveness;
+}
+
+const GEN_DECIMALS = 4;
+const decimal = (value) => String(Number(value.toFixed(GEN_DECIMALS)));
+
+function withFleetDamagePoints(battery, { roll, effectiveness }, context) {
+  const { input, working } = context;
+  const { label, band, problem } = battery;
+  if (problem) {
+    working.push({ text: `${label} ${problem.text}`, rule: problem.rule });
+    return battery;
+  }
+  if (roll === undefined) return battery;
+  working.push({ text: `${label}: ${input.rangeCm} cm is ${BAND_NAMES[band]} range`, rule: battery.rangeRule });
+  const ngm = batteryModifier(battery, context);
+  const factors = [
+    ...diceAndRangeFactors(roll, battery, context),
+    { symbol: 'S', value: shotModifierOf(battery, input) },
+    { symbol: 'N', value: ngm },
+    { symbol: 'GEN', value: effectiveness },
+    { symbol: battery.weightName, value: battery.weight },
+  ];
+  return withDamagePoints({ ...battery, ngm }, factors, 'P.11', context);
+}
+
+/** D and R of one gun class; at point blank every hit is automatic, so that D × R = 1 (P.10.3). */
+function diceAndRangeFactors(roll, battery, context) {
+  const { band } = battery;
+  if (band === POINT_BLANK) {
+    context.working.push({ text: `${battery.label}: every hit is automatic at point blank`, rule: 'P.10.3' });
+    return [];
+  }
+  return [
+    { symbol: 'D', value: modifiedFiringRoll(roll, battery, context) / PERCENT },
+    { symbol: 'R', value: rangeModifiers(context.input.rules)[band] },
+  ];
 }
 
 // ---- Totals by damage column ----
@@ -474,7 +630,7 @@ function firerChanges(input, fired) {
   const { rules, time, firerState, side } = input;
   const shot = shotType(input.shot);
   const changes = {
-    readyToFireTick: { ...firerState.readyToFireTick, [side]: tickOf(time) + PHASES_PER_TURN },
+    readyToFireTick: { ...firerState.readyToFireTick, [side]: tickOf(time) + phasesToReload(input) },
     lastFiredTurn: { ...firerState.lastFiredTurn, [side]: time.turn },
   };
   if (isBroadside(side)) changes.hasFiredBroadside = true;
@@ -491,6 +647,9 @@ function firerChanges(input, fired) {
   }
   return changes;
 }
+
+/** F.2.2: five phases, or ten for a ship that fires every other turn (P.5). */
+const phasesToReload = ({ rules, firer }) => PHASES_PER_TURN * turnsPerFire(firer, rules);
 
 const doubleShotStreakAfter = (state, turn) => streakAfter(state.doubleShotStreak, state.lastDoubleShotTurn, turn);
 

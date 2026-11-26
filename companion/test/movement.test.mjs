@@ -188,7 +188,7 @@ test('hull damage from outside gunnery is queued for the damage check', () => {
 
 test('a change of shot is ordered, takes effect at the lock and silences the battery that turn (F.1.3)', () => {
   const frigate = {
-    ...fifthRate, tonnage: 1000, crew: 280, service: 'Navy',
+    ...fifthRate, tonnage: 1000, crew: 280, nation: 'gb', service: 'Royal Navy, Bombay Marine',
     guns: [{ count: 28, pounds: 18, carronade: false, position: 'broadside', lowerDeck: false }],
     loadedShot: { starboard: 'grape' },
   };

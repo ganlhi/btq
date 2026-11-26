@@ -1,9 +1,11 @@
 import { html, useState } from '../../vendor/preact-htm.js';
 import { COMPASS_POINTS } from '../rules/compass.js';
+import { MODES } from '../rules/auxiliary-movement.js';
 import { STAGES, activeShips, checkWind, endTurn, gameState, lockOrders, nextPhase } from '../rules/game.js';
-import { driftOrder, movementLimits } from '../rules/movement.js';
+import { driftOrder, movementLimits, movementOrder } from '../rules/movement.js';
 import { totalMove } from '../rules/orders.js';
 import { damageReadout, gunsBySide, shipStats } from '../rules/ship-stats.js';
+import { isHeldFast } from '../rules/shallow-water.js';
 import { CALM } from '../rules/wind.js';
 import { ConfirmButton, Field, Pips, RollInput, Select } from './components.js';
 import { ChecksDue } from './checks-due.js';
@@ -43,7 +45,10 @@ export function TableScreen({ game, onChange, onOpenRules }) {
 /** Orders of the ships that have no choice: drifting, or becalmed. Keyed by ship id. */
 function automaticOrdersOf(game, table) {
   const entries = activeShips(game, table).map((ship) => {
-    const limits = movementLimits(ship, table.ships[ship.id], table.wind);
+    const limits = movementLimits(ship, table.ships[ship.id], table.wind, new Set(game.rules), table.turn);
+    const state = table.ships[ship.id];
+    if (state.towLine?.role === 'towed') return [ship.id, { ...movementOrder(0), mode: MODES.towed }];
+    if (isHeldFast(state) || state.shipAbandoned) return [ship.id, movementOrder(0)];
     const hasNoChoice = limits.isDrifting || table.wind.strength === CALM;
     return hasNoChoice && [ship.id, driftOrder(limits)];
   });
@@ -113,6 +118,9 @@ function ShipCard({ gameId, ship, state, stageLine }) {
       ${state.rudderLost && html`<span class="pill bad">Rudder shot away</span>`}
       ${state.wheelLost && html`<span class="pill bad">Wheel shot away</span>`}
       ${state.sinksOnTurn !== null && state.status === 'Active' && html`<span class="pill bad">Sinks at the end of turn ${state.sinksOnTurn}</span>`}
+      ${state.isAnchored && html`<span class="pill">At anchor</span>`}
+      ${state.isAground && html`<span class="pill bad">Aground</span>`}
+      ${state.towLine && html`<span class="pill">${state.towLine.role === 'towed' ? 'Under tow' : 'Towing'}</span>`}
       ${state.wreckage.length > 0 && html`<span class="pill bad">Wreckage alongside</span>`}
       ${state.grappledTo.length > 0 && html`<span class="pill bad">Grappled</span>`}
       ${state.pendingDamage.length > 0 && html`<span class="pill flag">Damage to check</span>`}
@@ -128,7 +136,7 @@ function StageLine({ game, ship, table, isAutomatic, asksHeading, heading, onHea
   const keepCardClosed = (event) => event.stopPropagation();
   if (stage.name === STAGES.orders) {
     return html`<div class="row" onClick=${keepCardClosed}>
-      <span class="pill ${order ? 'ok' : 'flag'}">${order ? 'Order entered' : isAutomatic ? 'Drifts: no choice of speed' : 'No order yet'}</span>
+      <span class="pill ${order ? 'ok' : 'flag'}">${order ? 'Order entered' : isAutomatic ? 'No choice of speed' : 'No order yet'}</span>
       <span class="grow"></span>
       <a class="button" href="#game/${game.id}/order/${ship.id}">${order ? 'Change the order' : 'Enter the order'}</a>
     </div>`;

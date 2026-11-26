@@ -2,13 +2,18 @@
 // Battle Log is the events replayed. An event carries the new values it sets:
 //   { type, turn, summary, working?, ships?: { [shipId]: changes }, game?: { wind?, stage?, orders? } }
 
+import { auxiliaryAtEndOfTurn, initialAuxiliaryState } from './auxiliary-movement.js';
 import { initialBoardingState } from './boarding-state.js';
 import { PHASES_PER_TURN } from './clock.js';
+import { initialCrewState, resolveCrewAssignment } from './crew-assignment.js';
+import { damageCasualties } from './crew-losses.js';
 import { initialCollisionState } from './collisions.js';
 import { initialFireState } from './fire.js';
+import { initialFireshipState, selfDestructionAtEndOfTurn } from './fireships.js';
 import { resolveShotChange } from './gunnery.js';
 import { initialGunneryState } from './gunnery-state.js';
 import { initialMovementState, movementAtEndOfTurn } from './movement.js';
+import { anchoringAtEndOfTurn, initialAnchoringState } from './shallow-water.js';
 import { SIDES } from './ship-stats.js';
 import { STATUSES } from './statuses.js';
 import { resolveEndOfTurn } from './ship-upkeep.js';
@@ -53,6 +58,10 @@ function initialShipState(ship) {
     ...initialCollisionState(),
     ...initialBoardingState(),
     ...gunneryStateAtStart(ship),
+    ...initialAuxiliaryState(ship),
+    ...initialCrewState(),
+    ...initialAnchoringState(),
+    ...initialFireshipState(),
   };
 }
 
@@ -139,16 +148,28 @@ export function saveOrder(game, shipId, order) {
 export function lockOrders(game, orders) {
   const state = gameState(game);
   const time = { turn: state.turn, phase: 1 };
-  const shotChanges = game.ships
-    .map((ship) => shotChangesOf(ship, state.ships[ship.id], orders[ship.id]?.loads ?? {}, time))
-    .filter((change) => change.working.length > 0);
+  const rules = new Set(game.rules);
+  const changes = game.ships.flatMap((ship) => [
+    shotChangesOf(ship, state.ships[ship.id], orders[ship.id]?.loads ?? {}, time),
+    crewChangesOf(ship, state.ships[ship.id], orders[ship.id]?.crew, time, rules),
+  ]).filter((change) => change.working.length > 0);
   return record(game, {
     type: 'lockOrders',
     game: { orders, stage: { name: STAGES.phase, phase: 1 } },
-    ships: Object.fromEntries(shotChanges.map((change) => [change.shipId, change.fields])),
-    ...(shotChanges.length > 0 && { working: shotChanges.flatMap((change) => change.working) }),
+    ships: changes.reduce((ships, change) => ({ ...ships, [change.shipId]: { ...ships[change.shipId], ...change.fields } }), {}),
+    ...(changes.length > 0 && { working: changes.flatMap((change) => change.working) }),
     summary: 'Orders locked and revealed',
   });
+}
+
+/** The crew stations ordered for the turn (M.4); nothing when the order has none or they are unchanged. */
+function crewChangesOf(ship, shipState, allocation, time, rules) {
+  if (!allocation) return { shipId: ship.id, fields: {}, working: [] };
+  const result = resolveCrewAssignment({
+    ship, state: shipState, time, rules, allocation,
+    damageCasualties: damageCasualties(ship, shipState, rules).casualties,
+  });
+  return { shipId: ship.id, fields: result.changes[ship.id] ?? {}, working: result.working };
 }
 
 /** `loads` is { [side]: shot } as ordered; only the batteries whose shot differs are reloaded. */
@@ -193,12 +214,12 @@ export function endTurn(game, headings = {}) {
   const state = gameState(game);
   const rules = new Set(game.rules);
   const time = { turn: state.turn, phase: PHASES_PER_TURN };
-  const upkeep = activeShips(game, state).map((ship) => resolveEndOfTurn({ ship, state: state.ships[ship.id], time }));
+  const upkeep = activeShips(game, state).map((ship) => upkeepAtEndOfTurn(ship, state.ships[ship.id], time));
   const ships = Object.fromEntries(activeShips(game, state).map((ship, index) => [ship.id, {
     ...movementAtEndOfTurn(ship, state.ships[ship.id], {
       order: state.orders[ship.id], wind: state.wind, turn: state.turn, rules, newHeading: headings[ship.id],
     }),
-    ...upkeep[index].changes[ship.id],
+    ...upkeep[index].fields,
   }]));
   const working = upkeep.flatMap((result) => result.working);
   return record(game, {
@@ -207,6 +228,20 @@ export function endTurn(game, headings = {}) {
     ...(working.length > 0 && { working }),
     summary: `Turn ${state.turn} ended`,
   });
+}
+
+/** Repairs, sinking, boat and tow work, anchor work and burning ships: what one more turn does to a ship. */
+function upkeepAtEndOfTurn(ship, shipState, time) {
+  const repairs = resolveEndOfTurn({ ship, state: shipState, time });
+  const anchoring = anchoringAtEndOfTurn(shipState);
+  const burning = selfDestructionAtEndOfTurn(shipState, time.turn);
+  const named = (lines) => lines.map((line) => ({ ...line, text: `${ship.name}: ${line.text}` }));
+  return {
+    fields: {
+      ...repairs.changes[ship.id], ...auxiliaryAtEndOfTurn(shipState, time), ...anchoring.fields, ...burning.fields,
+    },
+    working: [...repairs.working, ...named(anchoring.working), ...named(burning.working)],
+  };
 }
 
 /** Undo reaches back to the start of the current turn and no further. */

@@ -1,8 +1,12 @@
 // Gunnery tables that are not range charts: rules/core/gunnery.md (F.4, F.6), rules/house-rules/gunnery.md,
-// raking.md and wind-gauge.md. The range charts themselves are in shared/tables.js.
+// raking.md and wind-gauge.md, rules/variants/fleet-engagement.md (P.10). The range charts themselves are in
+// shared/tables.js.
 
-import { ALTERNATE_RANGES, CARRONADE_RANGES, LONG_GUN_RANGES } from '../../../shared/tables.js';
+import { ALTERNATE_RANGES, CARRONADE_RANGES, FLEET_RANGES, LONG_GUN_RANGES } from '../../../shared/tables.js';
+import { scaledDistance } from './scale.js';
 import { gunLabel } from './ship-stats.js';
+
+export const FLEET_RULE = 'P.9';
 
 export const AIM_HIGH = 'high';
 export const AIM_LOW = 'low';
@@ -27,8 +31,13 @@ export const BAND_NAMES = {
   [POINT_BLANK]: 'Point blank', [CLOSE]: 'Close', [MEDIUM]: 'Medium', [LONG]: 'Long', [EXTREME]: 'Extreme',
 };
 
-export const POINT_BLANK_LIMIT_CM = 2;
-export const RANGE_MODIFIERS = { [CLOSE]: 1.0, [MEDIUM]: 0.54, [LONG]: 0.40, [EXTREME]: 0.07 };
+const POINT_BLANK_LIMIT_CM = 2;
+const RANGE_MODIFIERS = { [CLOSE]: 1.0, [MEDIUM]: 0.54, [LONG]: 0.40, [EXTREME]: 0.07 };
+// P.10.3: fleet engagement keeps its own Long-range modifier (DISC-09).
+const FLEET_RANGE_MODIFIERS = { ...RANGE_MODIFIERS, [LONG]: 0.46 };
+
+/** The range modifier R of each band beyond point blank. */
+export const rangeModifiers = (rules) => (rules.has(FLEET_RULE) ? FLEET_RANGE_MODIFIERS : RANGE_MODIFIERS);
 
 export const isWithin = (band, furthestBand) => BANDS.indexOf(band) <= BANDS.indexOf(furthestBand);
 
@@ -62,6 +71,9 @@ export function shotType(id) {
 // Additive modifiers to the d100 firing roll.
 export const CLOSE_RANGE_BONUS = 13;
 export const FIRST_BROADSIDE_BONUS = 50;
+export const AT_ANCHOR_BONUS = 25;
+export const AGROUND_PENALTY = -10;
+export const BOAT_TARGET_PENALTY = -25;
 export const DISMASTED_ROLL_FACTOR = 0.5;
 export const MAX_FIRING_ROLL = 100;
 
@@ -111,8 +123,28 @@ export const WATERLINE_BONUS = 0.25;
 const FRENCH_36_LIVRE_POUNDS = 38;
 const FRENCH_36_LIVRE_ROW = '36-livre long (= 38#)';
 
-/** The chart row of a gun group as { limits: [close, medium, long, extreme] in cm, rule }, or null. */
+const [FLEET_LONG_GUN_ROW, FLEET_CARRONADE_ROW] = FLEET_RANGES;
+
+/**
+ * The range chart of a gun group at the scale in play (A.2), in cm: { pointBlank, limits: [close, medium,
+ * long, extreme], rule }, or null. Fleet engagement has one chart for long guns and one for carronades (P.10).
+ */
 export function rangeChart(group, rules) {
+  const printed = printedChart(group, rules);
+  if (!printed) return null;
+  return {
+    pointBlank: scaledDistance(POINT_BLANK_LIMIT_CM, rules),
+    limits: printed.limits.map((limit) => scaledDistance(limit, rules)),
+    rule: printed.rule,
+  };
+}
+
+function printedChart(group, rules) {
+  if (rules.has(FLEET_RULE)) {
+    return group.carronade
+      ? { limits: FLEET_CARRONADE_ROW.slice(1), rule: 'P.10.2' }
+      : { limits: FLEET_LONG_GUN_ROW.slice(1), rule: 'P.10.1' };
+  }
   const alternate = rules.has('Z.4') ? alternateRow(group) : undefined;
   if (alternate) return { limits: alternate.slice(1), rule: 'Z.4' };
   const standard = (group.carronade ? CARRONADE_RANGES : LONG_GUN_RANGES)
@@ -127,9 +159,9 @@ function alternateRow(group) {
   return ALTERNATE_RANGES.find(([rowLabel]) => rowLabel === label);
 }
 
-/** The band a range falls in, or null beyond Extreme. */
-export function rangeBand(limits, rangeCm) {
-  if (rangeCm <= POINT_BLANK_LIMIT_CM) return POINT_BLANK;
-  const index = limits.findIndex((limit) => rangeCm <= limit);
+/** The band a range falls in on a rangeChart(), or null beyond Extreme. */
+export function rangeBand(chart, rangeCm) {
+  if (rangeCm <= chart.pointBlank) return POINT_BLANK;
+  const index = chart.limits.findIndex((limit) => rangeCm <= limit);
   return index < 0 ? null : BANDS[index + 1];
 }

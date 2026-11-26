@@ -1,5 +1,6 @@
 // The damage check (rules/core/damage.md G.1, H.1.9, P.8; rules/core/surrender.md H.1.8; house rule
 // rules/house-rules/raking.md Z.6.3–Z.6.4). It consumes the ship's pendingDamage packets.
+// In a fleet engagement no gun is lost on its own: the hull loss lowers the fire instead (P.9).
 //
 // input: { rules, time, wind, ship, state }
 // Rolls, in the order they come up ("n" counts from 1 within this check):
@@ -20,7 +21,7 @@ import {
 import { withNewFire } from './fire.js';
 import { STATUSES } from './statuses.js';
 import { knockOutGun, loseGunsToHullDamage, sidesWithGuns, standingGuns } from './gun-loss.js';
-import { BOW_RAKE, STERN_RAKE } from './gunnery-tables.js';
+import { BOW_RAKE, FLEET_RULE, STERN_RAKE } from './gunnery-tables.js';
 import { destroySection, loseSailsToSailDamage } from './mast-loss.js';
 import { SIDES } from './ship-stats.js';
 
@@ -57,7 +58,7 @@ function check(input, rolls) {
 
   addDamagePoints(run, packets);
   const pointsLostToHull = loseSurrenderPointsToHull(run);
-  loseGunsToHullDamage(run, hullBySide(packets));
+  if (tracksGuns(run)) loseGunsToHullDamage(run, hullBySide(packets));
   loseSailsToSailDamage(run, packets.flatMap((packet) => packet.sail));
   rollSpecialDamage(run, pointsLostToHull);
   rollRakeCriticals(run, packets);
@@ -81,6 +82,8 @@ function check(input, rolls) {
     ...report,
   };
 }
+
+const tracksGuns = (run) => !run.rules.has(FLEET_RULE);
 
 const sumOf = (packets, field) => packets.reduce((sum, packet) => sum + packet[field], 0);
 
@@ -193,7 +196,7 @@ function canApply(run, effect) {
   if (effect === RUDDER) return !run.draft.rudderLost;
   if (effect === WHEEL) return !run.draft.wheelLost;
   if (effect === OFFICER) return hasATierToLose(run);
-  return sidesWithGuns(run).length > 0;
+  return tracksGuns(run) && sidesWithGuns(run).length > 0;
 }
 
 /** Tried on a copy of the draft: the lowest tier depends on the rules in use (Z.1.3). */

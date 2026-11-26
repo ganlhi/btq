@@ -39,16 +39,20 @@ export function armedSides(ship) {
   return SIDES.filter((side) => mounted[side].some((guns) => guns > 0));
 }
 
+export const gunCount = (ship) => ship.guns.reduce((total, group) => total + group.count, 0);
+
+/** What one gun adds to the broadside value: carronades count half their poundage (B.5.1). */
+export const pointValuePounds = (group) => (group.carronade ? group.pounds / 2 : group.pounds);
+
 /** One broadside: half of every gun group, carronades at half poundage (B.5.1). */
 function broadsideValue(ship) {
-  return ship.guns.reduce(
-    (total, group) => total + (group.count / 2) * (group.carronade ? group.pounds / 2 : group.pounds), 0);
+  return ship.guns.reduce((total, group) => total + (group.count / 2) * pointValuePounds(group), 0);
 }
 
 export function shipStats(ship) {
   const { agility } = shipClass(ship.className);
   const hvn = ship.tonnage * 2;
-  const guns = ship.guns.reduce((total, group) => total + group.count, 0);
+  const guns = gunCount(ship);
   const ngm = gunneryModifier(ship);
   const broadside = broadsideValue(ship);
   return {

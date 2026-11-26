@@ -7,11 +7,12 @@ import {
   ACTIVE_POOLS, EXPANDED_BOARDING, POOL_LABELS, RESERVE, ROLE_ATTACKER, ROLE_DEFENDER, commitReserve, fitPools,
   poolsAgainst, takePoolCasualties,
 } from './boarding-pools.js';
-import { factorRoll } from './boarding-roll.js';
+import { attackingFactorRoll, factorRoll } from './boarding-roll.js';
 import {
   STATUS_ACTIVE, STATUS_CAPTURED, availableCrew, capture, changesBetween, currentQuality, draftOf, grappleWith,
   menLost, missingRolls, loseOfficer, payBoardingPenalty,
 } from './boarding-state.js';
+import { MERCHANTMEN, isMerchantman, neverSurrendersTo } from './merchants.js';
 
 const D100 = 100;
 const MELEE_ROLL = 'melee';
@@ -43,6 +44,10 @@ export function boardingRoundBlockedReason(input) {
   if (since === undefined) return `${attacker.ship.name} and ${defender.ship.name} are not in contact`;
   if (time.turn <= since) return 'Boarding needs one full game turn of contact (I.2.1)';
   if (attacker.state.status !== STATUS_ACTIVE) return `${attacker.ship.name} is in no state to board`;
+  if (defender.state.isFireship) return `${defender.ship.name} is a fireship and cannot be boarded (L.3.2)`;
+  if (rules.has(MERCHANTMEN) && isMerchantman(attacker.ship)) {
+    return `${attacker.ship.name} is a merchantman: she may only defend if boarded (P.6.1a)`;
+  }
   if (defender.state.status === STATUS_CAPTURED) return `${defender.ship.name} is already captured`;
   if (attacker.state.lastBoardingActionTurn === time.turn) {
     return `${attacker.ship.name} has already fought a boarding action this turn`;
@@ -127,7 +132,8 @@ function fightRound(input, rolls) {
 function strike(side, role, enemy, input, rolls) {
   const { rules, time } = input;
   const crew = committedCrew(side, role, enemy.ship.id, rules);
-  const { factor, line } = factorRoll(side, rolls[rollKey(MELEE_ROLL, side)], time, rules);
+  const readFactor = role === ROLE_ATTACKER ? attackingFactorRoll : factorRoll;
+  const { factor, line } = readFactor(side, rolls[rollKey(MELEE_ROLL, side)], time, rules);
   const inflicted = Math.ceil(crew / factor);
   const formula = {
     text: `${side.ship.name} inflicts ceil(${crew} ÷ ${factor}) = ${inflicted} casualties`,
@@ -170,15 +176,21 @@ function loseCrew(side, casualties) {
   return taken;
 }
 
-/** The side that has fewer casualties inflicted on it wins the first area the attacker does not hold. */
+/**
+ * The side that has fewer casualties inflicted on it wins the first area the attacker does not hold.
+ * A ship that never surrenders to her attacker keeps fighting for her last area while she has men (P.2).
+ */
 function decideArea(round, inflictedByAttacker, inflictedByDefender) {
   const { attacker, defender, working, input } = round;
   const areas = [...boardingAreasAgainst(defender.state, attacker.ship.id)];
   round.areaIndex = areas.findIndex((holder) => holder !== AREA_STATES.attacker);
-  round.areaResult = areaResult(inflictedByAttacker, inflictedByDefender);
+  const winner = areaResult(inflictedByAttacker, inflictedByDefender);
+  round.fightsToTheLastMan = winner === AREA_STATES.attacker && round.areaIndex === LAST_AREA
+    && neverSurrendersTo(defender.ship, attacker.ship) && availableCrew(defender) > 0;
+  round.areaResult = round.fightsToTheLastMan ? AREA_STATES.contested : winner;
   areas[round.areaIndex] = round.areaResult;
   defender.state.boardingAreas = { ...defender.state.boardingAreas, [attacker.ship.id]: areas };
-  working.push({ text: areaOutcome(round), rule: 'I.2.3' });
+  working.push({ text: areaOutcome(round), rule: round.fightsToTheLastMan ? 'P.2' : 'I.2.3' });
   if (round.areaResult !== AREA_STATES.attacker) return;
 
   if (round.areaIndex === LAST_AREA) {
@@ -199,8 +211,12 @@ function areaResult(inflictedByAttacker, inflictedByDefender) {
   return inflictedByAttacker < inflictedByDefender ? AREA_STATES.defender : AREA_STATES.contested;
 }
 
-function areaOutcome({ attacker, defender, areaIndex, areaResult: result }) {
+function areaOutcome({ attacker, defender, areaIndex, areaResult: result, fightsToTheLastMan }) {
   const area = BOARDING_AREAS[areaIndex];
+  if (fightsToTheLastMan) {
+    return `${attacker.ship.name} loses fewer men, but ${defender.ship.name} never surrenders to her:`
+      + ` the ${area} is fought over until her crew is wiped out`;
+  }
   if (result === AREA_STATES.attacker) return `${attacker.ship.name} loses fewer men and takes the ${area}`;
   if (result === AREA_STATES.defender) return `${defender.ship.name} loses fewer men and holds the ${area}`;
   return `equal losses: the ${area} stays contested`;
@@ -220,13 +236,17 @@ function killOfficers(round, rolls) {
   }
 }
 
-/** The round's loser tests morale once half of her original crew is lost (Z.7.7); null when no test is due. */
+/**
+ * The round's loser tests morale once half of her original crew is lost (Z.7.7); null when no test is due.
+ * A defender who never surrenders to her attacker does not test (P.2).
+ */
 function moraleTestOf(round) {
   const { attacker, defender, areaResult: result, input: { rules, time } } = round;
   if (result === AREA_STATES.contested || defender.state.status === STATUS_CAPTURED) return null;
   const [side, role, lostAreaState] = result === AREA_STATES.attacker
     ? [defender, ROLE_DEFENDER, AREA_STATES.attacker]
     : [attacker, ROLE_ATTACKER, AREA_STATES.defender];
+  if (side === defender && neverSurrendersTo(defender.ship, attacker.ship)) return null;
   if (menLost(side) < side.ship.crew * MORALE_LOSS_FRACTION) return null;
   const quality = currentQuality(side.ship, side.state, time.turn, rules);
   const areasLost = boardingAreasAgainst(defender.state, attacker.ship.id)

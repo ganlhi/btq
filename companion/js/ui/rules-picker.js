@@ -3,10 +3,6 @@ import { CHOICES, PRESETS, TOGGLE_GROUPS, unavailableReason } from '../../../sha
 import { ALWAYS_ON, chosenOption, withChoice, withPreset, withToggle } from '../rules/rule-selection.js';
 import { Segmented } from './components.js';
 
-// Chapters and variants of later build slices: the app records the choice and leaves the rule to the players.
-const NOT_COMPUTED = ['U', 'P.9', 'P.5', 'A.2', 'J', 'Q', 'N', 'L.3', 'P.6', 'M', 'P.4.1', 'Z.9', 'P.7'];
-const notComputed = (id) => NOT_COMPUTED.includes(id) && html`<span class="pill">Not in the app yet: apply by hand</span>`;
-
 /**
  * The rule catalogue as toggles and choices. `baseline`, when given, is the selection to compare with:
  * rows that differ from it are marked.
@@ -27,7 +23,6 @@ export function RulesPicker({ selection, baseline, onChange }) {
       <span class="grow"><b>${option.id}</b> ${option.name}</span>
       ${reason && html`<span class="muted">${reason}</span>`}
       ${!reason && option.hint && html`<span class="muted">${option.hint}</span>`}
-      ${notComputed(option.id)}
       ${differs(option.id) && html`<span class="pill flag">Changed for this game</span>`}
     </label>`;
   };
@@ -37,7 +32,6 @@ export function RulesPicker({ selection, baseline, onChange }) {
     const isChanged = baseline && chosenOption(baseline, choice) !== chosen;
     return html`<div class="rule">
       <span class="grow">${choice.title}</span>
-      ${notComputed(chosen)}
       ${isChanged && html`<span class="pill flag">Changed for this game</span>`}
       <${Segmented} value=${chosen} options=${choice.options.map((option) => [option.id, option.name])}
         onChange=${(id) => onChange(withChoice(selection, choice, id))} />

@@ -89,17 +89,17 @@ test('boarding factors follow the Z.10 bands of each nation (DISC-18)', () => {
   for (const [, ...cells] of tableRows(section).slice(1)) {
     cells.forEach((cell, column) => {
       const [, low, high, factor] = cell.match(/(\d+)–(\d+) → (\d+)/).map(Number);
-      assert.equal(boardingFactor(nations[column], low).factor, factor);
-      assert.equal(boardingFactor(nations[column], high).factor, factor);
+      assert.equal(boardingFactor(nations[column], low, CORE).factor, factor);
+      assert.equal(boardingFactor(nations[column], high, CORE).factor, factor);
     });
   }
-  assert.equal(boardingFactor('nl', 80).factor, 15);
-  assert.equal(boardingFactor('islamic', 100).column, 'Default');
+  assert.equal(boardingFactor('nl', 80, CORE).factor, 15);
+  assert.equal(boardingFactor('islamic', 100, CORE).column, 'Default');
 });
 
 test('a roll adjusted out of the table reads the nearest band', () => {
-  assert.equal(boardingFactor('gb', -9).factor, 12);
-  assert.equal(boardingFactor('gb', 110).factor, 3);
+  assert.equal(boardingFactor('gb', -9, CORE).factor, 12);
+  assert.equal(boardingFactor('gb', 110, CORE).factor, 3);
 });
 
 test('same heading: the grapple is automatic and needs no roll (I.1)', () => {

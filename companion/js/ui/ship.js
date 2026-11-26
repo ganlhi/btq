@@ -113,7 +113,7 @@ function MovementCard({ game, ship, state, table, onChange }) {
   const { phase } = table.stage;
   const [spillTo, setSpillTo] = useState(0);
   const thisPhase = order.phaseMoves[phase - 1];
-  const minimum = movementLimits(ship, state, table.wind).min;
+  const minimum = movementLimits(ship, state, table.wind, new Set(game.rules), table.turn).min;
   const spilled = afterSpillingWind(order.phaseMoves, phase, spillTo);
   const canSpill = spillTo < thisPhase && totalMove(spilled) >= minimum;
   const withMoves = (phaseMoves) => ({ ...order, phaseMoves });
