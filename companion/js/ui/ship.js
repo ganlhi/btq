@@ -1,12 +1,13 @@
 import { html, useState } from '../../vendor/preact-htm.js';
 import { COMPASS_POINTS } from '../rules/compass.js';
+import { damageCasualties } from '../rules/crew-losses.js';
 import { STAGES, STATUSES, adjust, changeOrder, gameState } from '../rules/game.js';
 import { movementLimits } from '../rules/movement.js';
 import { afterSpillingWind, afterStopping, totalMove } from '../rules/orders.js';
 import { sailNames } from '../rules/ship-classes.js';
 import { SIDES, damageReadout, gunLabel, gunsBySide, shipStats } from '../rules/ship-stats.js';
 import { actionContext, offeredActions } from './action-screen.js';
-import { ConfirmButton, Field, NumberInput, Select, Stepper } from './components.js';
+import { ConfirmButton, Field, NumberInput, Select, Stepper, Working } from './components.js';
 import { GameBar } from './game-bar.js';
 
 const SIDE_LABELS = { port: 'Port', starboard: 'Starboard', bow: 'Bow', stern: 'Stern' };
@@ -72,6 +73,7 @@ export function ShipScreen({ game, shipId, onChange, onOpenRules }) {
           </div>
           <div class="row"><span class="track grow"><i style="width:${Math.min(100, readout.hullPct)}%"></i></span>
             <span class="num">${shown.hullDamage} of ${stats.hvn} · ${percent(readout.hullPct)}</span></div>
+          <${CrewLosses} ship=${ship} state=${shown} rules=${new Set(game.rules)} />
           <p class="muted">By the totals (G.1): ${readout.surrenderPointsLostToHull} SP lost to hull, ${readout.gunsLost} guns lost
             (${recordedGunsLost} recorded), ${readout.sailsLost} sails lost (${shown.sailsLost.length} recorded). Sinking at ${readout.sinkingAt} hull.</p>
         </section>
@@ -105,6 +107,16 @@ export function ShipScreen({ game, shipId, onChange, onOpenRules }) {
           <button type="button" class="flag" disabled=${!hasChanges} onClick=${record}>Record in the log</button></div>
       </aside>
     </div>`;
+}
+
+/** Men lost to damage and in boarding, with the working: hull damage costs men even when no shot was aimed at the crew (G.1.2). */
+function CrewLosses({ ship, state, rules }) {
+  const { casualties, working } = damageCasualties(ship, state, rules);
+  const lost = casualties + state.crewLost;
+  if (lost === 0) return html`<p class="muted">Crew: ${ship.crew} men, no casualties.</p>`;
+  return html`
+    <p><b>Crew: ${ship.crew - lost} of ${ship.crew} men fit for duty.</b>${state.crewLost > 0 && ` ${state.crewLost} lost in boarding.`}</p>
+    ${casualties > 0 && html`<${Working} lines=${working} />`}`;
 }
 
 /** The locked order as it plays out, with the only changes the rules allow during the phases. */

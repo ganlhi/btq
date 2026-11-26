@@ -3,7 +3,8 @@ import {
   MODES, auxiliaryMovement, auxiliaryOrderProblems, sailingProblem,
 } from '../rules/auxiliary-movement.js';
 import { PHASES_PER_TURN } from '../rules/clock.js';
-import { CREW_ASSIGNMENT, assessCrewAllocation, defaultCrewAllocation } from '../rules/crew-assignment.js';
+import { CREW_ASSIGNMENT, assessCrewAllocation, assignableCrew, crewOnDuty } from '../rules/crew-assignment.js';
+import { balancedCrewAllocation } from '../rules/crew-balance.js';
 import { damageCasualties } from '../rules/crew-losses.js';
 import { COMPASS_POINTS } from '../rules/compass.js';
 import { STAGES, gameState, saveOrder } from '../rules/game.js';
@@ -54,12 +55,13 @@ export function OrderScreen({ game, shipId, onChange, onOpenRules }) {
   // Shot ordered for each battery, when it is not the one already loaded: { [side]: shot }.
   const [loads, setLoads] = useState(saved?.loads ?? {});
   const assignsCrew = rules.has(CREW_ASSIGNMENT);
-  const crewSide = { ship, state, damageCasualties: damageCasualties(ship, state, rules).casualties };
-  // Men ordered to each station this turn (M): { [stationId]: men }.
-  const [crew, setCrew] = useState(saved?.crew ?? state.crewStations ?? (assignsCrew ? defaultCrewAllocation(crewSide, rules) : {}));
-  const crewAssessment = assignsCrew
-    ? assessCrewAllocation({ ...crewSide, allocation: crew, time: { turn: table.turn, phase: 1 }, rules })
-    : null;
+  const casualties = damageCasualties(ship, state, rules);
+  const crewInput = { ship, state, damageCasualties: casualties.casualties, time: { turn: table.turn, phase: 1 }, rules };
+  // Men ordered to each station this turn (M): { [stationId]: men }. It starts from the men now at each
+  // station, already thinned by the casualties since the last order.
+  const [crew, setCrew] = useState(saved?.crew ?? (assignsCrew ? crewOnDuty(crewInput) : {}));
+  const crewAssessment = assignsCrew ? assessCrewAllocation({ ...crewInput, allocation: crew }) : null;
+  const crewWorking = [...(casualties.casualties > 0 ? casualties.working : []), ...assignableCrew(crewInput).working];
 
   const back = `#game/${game.id}`;
   if (table.stage.name !== STAGES.orders) {
@@ -160,7 +162,13 @@ export function OrderScreen({ game, shipId, onChange, onOpenRules }) {
         ${crewAssessment && html`<section class="card">
           <div class="row"><h3 class="grow">Crew stations</h3>
             <span class="muted num">${crewAssessment.assigned} of ${crewAssessment.assignable} men, ${crewAssessment.idle} idle</span></div>
-          <p class="muted">Men sent to a station do no duty there this turn (M.4).</p>
+          <${Working} lines=${crewWorking} />
+          <div class="row">
+            <span class="grow muted">Men sent to a station do no duty there this turn (M.4).</span>
+            <button type="button" onClick=${() => setCrew(balancedCrewAllocation(crewInput, crew))}>Balance the stations</button>
+          </div>
+          <p class="muted">Balancing keeps the men at the tasks, then shares the rest: first enough hands to make way,
+            then as many batteries able to fire as possible, then the smallest total of speed and fire lost.</p>
           <table class="grid">
             <tr><th>Station</th><th>Men</th><th>Needed</th><th>On duty</th><th></th></tr>
             ${crewAssessment.stations.map((station) => html`<tr>

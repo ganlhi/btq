@@ -274,3 +274,39 @@ test('without crew assignment nothing is read, changed or shown', () => {
   assert.deepEqual(speedWithCrew(153, input), { value: 153, line: null });
   assert.deepEqual(turningPointsWithCrew(8, input), { value: 8, line: null });
 });
+
+test('balancing a short crew keeps her under way, then her batteries firing, then the least penalty', async () => {
+  const { balancedCrewAllocation } = await import('../js/rules/crew-balance.js');
+  const { assessCrewAllocation, assignableCrew } = await import('../js/rules/crew-assignment.js');
+  const { gameState } = await import('../js/rules/game.js');
+  // A brig needs 50 hands to sail and 28 at each broadside: 106 men.
+  const brig = (crew) => ({
+    id: 'a', name: 'Espoir', nation: 'gb', service: 'Royal Navy, Bombay Marine', className: 'Brig', tonnage: 300,
+    crew, quality: 'experienced', sails: 7, side: 0, heading: 0, startingSurrenderPoints: 10,
+    guns: [{ count: 14, pounds: 6, carronade: false, position: 'broadside', lowerDeck: false }],
+  });
+  const inputFor = (crew) => {
+    const ship = brig(crew);
+    const state = gameState({ rules: ['M'], wind: { strength: 'Gentle breeze', from: 0 }, ships: [ship], events: [] }).ships.a;
+    return { ship, state, damageCasualties: 0, time: { turn: 2, phase: 1 }, rules: new Set(['M']) };
+  };
+  const stationsOf = (crew, allocation = {}) => {
+    const input = inputFor(crew);
+    const balanced = balancedCrewAllocation(input, allocation);
+    const assessment = assessCrewAllocation({ ...input, allocation: balanced });
+    assert.deepEqual(assessment.problems, []);
+    assert.ok(assessment.assigned <= assignableCrew(input).men);
+    return Object.fromEntries(assessment.stations.map((station) => [station.id, station]));
+  };
+
+  const fullyManned = stationsOf(110);
+  assert.deepEqual(['sailing', 'port', 'starboard'].map((id) => fullyManned[id].cost), [null, null, null]);
+
+  // 50 men cannot do everything: she keeps way on and one battery firing rather than both batteries and no way.
+  const short = stationsOf(50);
+  assert.ok(short.sailing.men >= 25);
+  assert.ok(short.port.men >= 14 || short.starboard.men >= 14);
+
+  const withTask = stationsOf(110, { changeSail: 30 });
+  assert.equal(withTask.changeSail.men, 30);
+});
