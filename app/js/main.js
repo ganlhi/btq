@@ -1,4 +1,4 @@
-import { CHOICES, PRESETS, TOGGLE_GROUPS, effectiveRules, rulesInForce, unavailableReason } from './options.js';
+import { CHOICES, PRESETS, SELECTABLE_OPTIONS, TOGGLE_GROUPS, effectiveRules, rulesInForce, unavailableReason } from './options.js';
 import { NATIONS } from './nations.js';
 import { buildDocument } from './pdf.js';
 import { buildSheet } from './sheet/index.js';
@@ -66,7 +66,7 @@ function presetOptions() {
 }
 
 function ruleInput(id) {
-  return form.querySelector(`input[name="rule"][value="${id}"]`);
+  return form.querySelector(`input:not([name="nation"])[value="${id}"]`);
 }
 
 function textElement(tag, text, className = '') {
@@ -99,7 +99,7 @@ function refresh() {
 
 function updateAvailability() {
   const selected = selectedRules();
-  for (const option of TOGGLE_GROUPS.flatMap((group) => group.options)) {
+  for (const option of SELECTABLE_OPTIONS) {
     const reason = unavailableReason(option, selected);
     const input = ruleInput(option.id);
     input.disabled = reason !== null;

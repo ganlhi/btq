@@ -11,14 +11,21 @@ export function damageSection(ctx) {
       '**Sails:** 1 per SVN.',
       '**Crew** (if needed): (hull + crew damage) ÷ HVN = % casualties.',
       when(ctx.has('B.3'), '{B.3} Grape, canister: 3 damage points = 1 casualty.')),
-    block('Special damage (opponent, d100)', table(['d100', 'Effect'], [
-      ...when(ctx.has('H.1.9'), ['1', 'Fire starts {H.1.9}']),
-      ['2–3', '**Rudder:** turning 50%, no tack, 2 SP; port repair only'],
-      ['4–5', '**Wheel:** turning −25%, no tack, 1 SP; repair 5 turns (inexp. 10)'],
-    ])),
+    specialDamageBlock(ctx),
     sailBlock(ctx),
     when(ctx.has('Z.2.4') || ctx.has('B.2.2.1'), casualtyBlock(ctx)),
     block('Sinking', 'At 80% hull: afloat 2d10 turns (0 = 10). Abandon ship.'));
+}
+
+function specialDamageBlock(ctx) {
+  const [rudder, wheel] = ctx.has('D.2.5')
+    ? ['radius +1 step {D.2.5}', 'radius +1 step {D.2.5}']
+    : ['turning 50%', 'turning −25%'];
+  return block('Special damage (opponent, d100)', table(['d100', 'Effect'], [
+    ...when(ctx.has('H.1.9'), ['1', 'Fire starts {H.1.9}']),
+    ['2–3', `**Rudder:** ${rudder}, no tack, 2 SP; port repair only`],
+    ['4–5', `**Wheel:** ${wheel}, no tack, 1 SP; repair 5 turns (inexp. 10)`],
+  ]));
 }
 
 function sailBlock(ctx) {
@@ -33,7 +40,7 @@ function sailBlock(ctx) {
     'Everything above a lost section falls.',
     when(ctx.has('Z.2.2'), '{Z.2.2} Section lost: d100 1–10 an adjacent mast loses one too (no chain).'),
     '**Whole mast:** 1 SP. Falls to leeward (wind astern or ahead, d6: 1–2 port, 3–4 starboard, 5–6 leeward).',
-    '**Until cut free:** speed −25%, turning ½. Cut: d6 turns (+2 inexp., +1 if along the centre line).',
+    `**Until cut free:** speed −25%, ${ctx.has('D.2.5') ? 'radius +1 step {D.2.5}' : 'turning ½'}. Cut: d6 turns (+2 inexp., +1 if along the centre line).`,
     '**All masts:** bow to wind, drift, gunnery rolls −50%.',
     '**Jury rig:** 20% crew, 5 turns (inexp. 10): counts as 1 sail.',
     when(ctx.has('N'), "Each mast section lost destroys a ship's boat."));

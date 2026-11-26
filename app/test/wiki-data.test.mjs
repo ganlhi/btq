@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { NATIONS, NBCF_TABLES } from '../js/nations.js';
-import { ALTERNATE_RANGES, CARRONADE_RANGES, FLEET_RANGES, LONG_GUN_RANGES, SHIP_CLASSES, SPEED_CHARTS, WINDS } from '../js/tables.js';
+import { SELECTABLE_OPTIONS } from '../js/options.js';
+import {
+  ALTERNATE_RANGES, CARRONADE_RANGES, FLEET_RANGES, LONG_GUN_RANGES, MINIMUM_RADII, RADIUS_LADDER, SHIP_CLASSES,
+  SPEED_CHARTS, WINDS, arcLength,
+} from '../js/tables.js';
 
 const wiki = (path) => readFileSync(new URL(`../../rules/${path}`, import.meta.url), 'utf8');
 
@@ -64,4 +68,23 @@ test('ship classes match the wiki class lookup', () => {
     assert.deepEqual([turn, sails, depth, rank, volley].map(String),
       [wikiTurn, wikiSails, wikiDepth.replace('—', '–'), wikiRank, wikiVolley], name);
   }
+});
+
+test('turning arcs match the wiki', () => {
+  const page = wiki('house-rules/movement.md');
+  const radiusRows = tableRows(sectionOf(page, '### Turn radius')).filter((row) => /^\d/.test(row[0]));
+  assert.deepEqual(MINIMUM_RADII, radiusRows.map((row) => [...upperLimits([row[0]]), ...row.slice(1).map(Number)]));
+  const [header, ...arcRows] = tableRows(sectionOf(page, '### Moving along the arc'));
+  assert.deepEqual(RADIUS_LADDER.map((radius) => `${radius} mm`), header.slice(1));
+  assert.deepEqual(arcRows.map((row) => row.slice(1).map(Number)),
+    arcRows.map(([points]) => RADIUS_LADDER.map((radius) => arcLength(Number(points), radius))));
+});
+
+test('every house rule of the wiki catalogue is selectable or deliberately left out', () => {
+  const leftOut = ['D.1.4', 'E.2.3', 'L.4', 'Z.2.1', 'Z.10', 'Z.13', 'Z.15'];
+  const printedAs = { 'F.4 💀': 'F.4', 'H.1.9 (01)': 'H.1.9' };
+  const catalogue = tableRows(sectionOf(wiki('house-rules/index.md'), '## Catalogue')).slice(1)
+    .map(([id]) => printedAs[id] ?? id).filter((id) => !leftOut.includes(id));
+  const selectable = SELECTABLE_OPTIONS.map((option) => option.id);
+  assert.deepEqual(catalogue.filter((id) => !selectable.includes(id)), []);
 });

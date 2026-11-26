@@ -53,3 +53,17 @@ test('only the nations in play are listed', () => {
 test('distances convert to 1/700', () => {
   assert.match(sheetText(['A.2']), /Within 34 mm/);
 });
+
+test('turning arcs replace the core turning rules', () => {
+  const arcs = sheetText(['D.2.5']);
+  assert.doesNotMatch(arcs, /mm per point\. At most|Pivot at the stern|÷ 4|turning 50%|turning ½/);
+});
+
+test('turning arcs cannot be combined with the short turn', () => {
+  assert.deepEqual([...effectiveRules(new Set(['P.5', 'D.2.5']))], ['P.5']);
+});
+
+test('the 5% turn penalty yields to turning arcs only when they are in force', () => {
+  assert.deepEqual([...effectiveRules(new Set(['D.2.1', 'D.2.5']))], ['D.2.5']);
+  assert.deepEqual([...effectiveRules(new Set(['D.2.1', 'D.2.5', 'P.5']))], ['D.2.1', 'P.5']);
+});

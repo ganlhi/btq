@@ -99,9 +99,10 @@ const renderHeaderCell = (cell) => ({ text: cell, bold: true, color: COLORS.mute
 
 const renderCell = (cell) => ({ stack: String(cell).split('\n').map((line) => ({ text: richText(line), noWrap: DICE_RANGE.test(line) })) });
 
-/** One-row lookups share the width evenly; otherwise the wordiest column takes the slack. */
+/** One-row lookups and number grids share the width evenly; otherwise the wordiest column takes the slack. */
 function columnWidths(rows) {
-  if (rows.length === 1) return rows[0].map(() => '*');
+  const isNumberGrid = rows.flat().every((cell) => typeof cell === 'number');
+  if (rows.length === 1 || isNumberGrid) return rows[0].map(() => '*');
   const lengths = rows[0].map((_, i) => Math.max(...rows.map((row) => String(row[i]).length)));
   const wordiest = lengths.indexOf(Math.max(...lengths));
   return lengths.map((_, i) => (i === wordiest ? '*' : 'auto'));

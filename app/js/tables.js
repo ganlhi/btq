@@ -163,3 +163,21 @@ export const SHIP_CLASSES = [
   { name: 'Cutter', turn: 10, sails: 4, depth: '1½', rank: 8, volley: '1d3' },
   { name: 'Gunboat', turn: 10, sails: 1, depth: '1', rank: 8, volley: '1d3' },
 ];
+
+// Turning arcs (D.2.5): radius ladder in mm, and minimum radius by total speed for
+// agility 3–4, 5–6, 7–8 and 9–10. Each row starts with its band's upper speed in mm.
+export const RADIUS_LADDER = [30, 40, 55, 70, 90, 120, 155, 200];
+
+export const MINIMUM_RADII = [
+  [100, 40, 30, 30, 30],
+  [200, 55, 40, 30, 30],
+  [300, 70, 55, 40, 30],
+  [400, 90, 70, 55, 40],
+  [500, 120, 90, 70, 55],
+  [600, 120, 120, 90, 70],
+];
+
+export const MAX_ARC_POINTS = 10;
+
+/** Length of an arc, rounded up, in the radius's unit (32 points to the full circle). */
+export const arcLength = (points, radius) => Math.ceil((points * Math.PI * radius) / 16);

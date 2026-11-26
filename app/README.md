@@ -21,4 +21,5 @@ core boarding table), Z.13 (reprints M), and E.2.3 and L.4 (superseded by Z.2.4 
 Editorial choices, not in the source, for rules the source never combines:
 
 - Z.3 shot multipliers also apply to fleet engagement.
+- D.2.5 lets a crew shortage scale agility under Z.9 as well as under P.4.
 - With the 1½-minute turn, the American and British modifiers of P.5 replace those of every other table.

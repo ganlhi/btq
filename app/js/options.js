@@ -1,5 +1,6 @@
 // Every selectable rule. Ids are the wiki's rule ids; the sheet builders test them with ctx.has(id).
 // `requires`: needs another rule on. `noEffectWith`: meaningless while that rule is on.
+// `forbiddenWith`: the wiki forbids combining them.
 
 export const CHOICES = [
   {
@@ -34,7 +35,7 @@ export const CHOICES = [
     title: 'Speed lost per point turned',
     options: [
       { id: null, name: '15 mm (standard)' },
-      { id: 'D.2.1', name: '5% of speed' },
+      { id: 'D.2.1', name: '5% of speed', noEffectWith: 'D.2.5' },
     ],
   },
   {
@@ -76,6 +77,7 @@ export const TOGGLE_GROUPS = [
     title: 'Movement',
     options: [
       { id: 'D.2.4', name: 'In irons: 30% risk of losing a sail' },
+      { id: 'D.2.5', name: 'Turning arcs', hint: 'Own house rule', forbiddenWith: 'P.5' },
       { id: 'D.6.8', name: 'Spilling the wind' },
       { id: 'K.4', name: 'Ramming' },
     ],
@@ -122,6 +124,9 @@ export const TOGGLE_GROUPS = [
 
 const TOGGLES = TOGGLE_GROUPS.flatMap((group) => group.options);
 
+/** Every option that has an id, that is, all but the standard choices. */
+export const SELECTABLE_OPTIONS = [...CHOICES.flatMap((choice) => choice.options), ...TOGGLES].filter((option) => option.id);
+
 const idsOf = (options) => options.map((option) => option.id);
 
 export const PRESETS = [
@@ -133,21 +138,23 @@ export const PRESETS = [
   },
 ];
 
-/** Why a toggle cannot apply under the current selection, or null when it can. */
+/** Why an option cannot apply under the current selection, or null when it can. */
 export function unavailableReason(option, selected) {
-  if (option.requires && !selected.has(option.requires)) {
+  if (option.requires && !isActive(option.requires, selected)) {
     return `Needs ${nameOf(option.requires)}`;
   }
-  if (option.noEffectWith && selected.has(option.noEffectWith)) {
+  if (option.noEffectWith && isActive(option.noEffectWith, selected)) {
     return `No effect with ${nameOf(option.noEffectWith)}`;
+  }
+  if (option.forbiddenWith && isActive(option.forbiddenWith, selected)) {
+    return `Cannot be combined with ${nameOf(option.forbiddenWith)}`;
   }
   return null;
 }
 
-/** The selection minus the toggles that cannot apply. */
+/** The selection minus the options that cannot apply. */
 export function effectiveRules(selected) {
-  const blocked = TOGGLES.filter((option) => unavailableReason(option, selected));
-  return new Set([...selected].filter((id) => !idsOf(blocked).includes(id)));
+  return new Set([...selected].filter((id) => isActive(id, selected)));
 }
 
 /** Selected rules as { id, name }, in catalogue order. */
@@ -157,7 +164,14 @@ export function rulesInForce(rules) {
   return [...choices, ...TOGGLES].filter((option) => option.id && rules.has(option.id));
 }
 
+function isActive(id, selected) {
+  return selected.has(id) && unavailableReason(optionOf(id), selected) === null;
+}
+
+function optionOf(id) {
+  return SELECTABLE_OPTIONS.find((option) => option.id === id);
+}
+
 function nameOf(id) {
-  const all = [...CHOICES.flatMap((choice) => choice.options), ...TOGGLES];
-  return all.find((option) => option.id === id).name;
+  return optionOf(id).name;
 }
