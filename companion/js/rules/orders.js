@@ -17,7 +17,6 @@ const RUDDER_LOST_FACTOR = 0.5;
 const WHEEL_LOST_FACTOR = 0.75;
 const FOULED_BY_WRECKAGE_FACTOR = 0.5;
 const PERCENT_PENALTY_RULE = 'D.2.1';
-const TURNING_ARCS_RULE = 'D.2.5';
 
 /** Total ÷ 5, the largest values in the first phases: 153 → 31, 31, 31, 30, 30 (D.6.9). */
 export function splitInPhases(total) {
@@ -35,9 +34,8 @@ export function turningPoints(ship, state) {
 
 export const pointsTurned = (turns) => turns.reduce((total, turn) => total + Math.abs(turn.points), 0);
 
-/** Speed lost to the ordered turns (D.2.1); nothing under turning arcs (D.2.5). */
+/** Speed lost to the ordered turns (D.2.1). */
 export function turnPenalty(turns, maxBeforeTurns, rules) {
-  if (rules.has(TURNING_ARCS_RULE)) return 0;
   const points = pointsTurned(turns);
   return rules.has(PERCENT_PENALTY_RULE)
     ? roundHalfUp(maxBeforeTurns * TURN_PENALTY_SHARE_OF_SPEED * points)
@@ -62,7 +60,7 @@ export function orderProblems(order, limits, rules) {
 }
 
 /** P.5: in a 1½-minute turn no phase takes more than half of the ship's turning points. */
-function phasesTurningTooMuch(turns, turningPoints, rules) {
+export function phasesTurningTooMuch(turns, turningPoints, rules) {
   const most = turningPointsPerPhase(turningPoints, rules);
   if (most === null) return [];
   const phases = [...new Set(turns.map((turn) => turn.phase))];

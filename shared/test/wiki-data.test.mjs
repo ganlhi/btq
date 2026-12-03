@@ -4,8 +4,8 @@ import test from 'node:test';
 import { NATIONS, NBCF_TABLES } from '../nations.js';
 import { SELECTABLE_OPTIONS } from '../options.js';
 import {
-  ALTERNATE_RANGES, CARRONADE_RANGES, FLEET_RANGES, LONG_GUN_RANGES, MINIMUM_RADII, RADIUS_LADDER, SHIP_CLASSES,
-  SPEED_CHARTS, WINDS, arcLength,
+  ALTERNATE_RANGES, ARCS, ARC_SHIFTS, BASE_ARCS, CARRONADE_RANGES, FLEET_RANGES, LONG_GUN_RANGES, MAX_ARC_POINTS, SHIP_CLASSES,
+  SPEED_CHARTS, WINDS, arcLength, baseArc,
 } from '../tables.js';
 
 const wiki = (path) => readFileSync(new URL(`../../rules/${path}`, import.meta.url), 'utf8');
@@ -72,12 +72,18 @@ test('ship classes match the wiki class lookup', () => {
 
 test('turning arcs match the wiki', () => {
   const page = wiki('house-rules/movement.md');
-  const radiusRows = tableRows(sectionOf(page, '### Turn radius')).filter((row) => /^\d/.test(row[0]));
-  assert.deepEqual(MINIMUM_RADII, radiusRows.map((row) => [...upperLimits([row[0]]), ...row.slice(1).map(Number)]));
-  const [header, ...arcRows] = tableRows(sectionOf(page, '### Moving along the arc'));
-  assert.deepEqual(RADIUS_LADDER.map((radius) => `${radius} mm`), header.slice(1));
-  assert.deepEqual(arcRows.map((row) => row.slice(1).map(Number)),
-    arcRows.map(([points]) => RADIUS_LADDER.map((radius) => arcLength(Number(points), radius))));
+  const points = Array.from({ length: MAX_ARC_POINTS }, (_, index) => index + 1);
+  assert.deepEqual(ARCS.map(([letter, radius]) => [letter, radius, ...points.map((count) => arcLength(count, radius))].map(String)),
+    tableRows(sectionOf(page, '### Arcs')).slice(1));
+  assert.deepEqual(BASE_ARCS, tableRows(sectionOf(page, '### Base letter')).slice(1));
+  const shifts = tableRows(sectionOf(page, '### Shifts')).slice(1).map((row) => row[1].replace('−', '-').replace('+', ''));
+  assert.deepEqual([...Object.values(ARC_SHIFTS).map(String), 'always K'], shifts);
+});
+
+test('every class of the wiki takes the base arc of its turning-points row', () => {
+  const lookup = tableRows(sectionOf(wiki('data/ship-types.md'), '## Class lookup')).slice(1);
+  const arcOf = (name) => { const row = lookup.find((entry) => entry[0] === name); return baseArc(name, Number(row[1])); };
+  assert.deepEqual(['1st rate', '4th rate', '5th rate', '6th rate', 'Xebec', 'Cutter'].map(arcOf), ['H', 'G', 'F', 'F', 'E', 'B']);
 });
 
 test('every house rule of the wiki catalogue is selectable or deliberately left out', () => {

@@ -1,5 +1,5 @@
 // A ship's movement through a turn: what it may be ordered, its automatic order when it has no
-// choice, and what the turn leaves behind (D.1, D.2.4, D.3, D.5, D.6.9).
+// choice, and what the turn leaves behind (D.1, D.2.4, D.2.5, D.3, D.5, D.6.9).
 
 import { CREW_ASSIGNMENT, speedWithCrew, turningPointsWithCrew } from './crew-assignment.js';
 import { damageCasualties } from './crew-losses.js';
@@ -8,11 +8,11 @@ import { isDismasted, isMastLost, mastPlan, standingSails } from './sail-plan.js
 import { sailNames } from './ship-classes.js';
 import { BEATING, DRIFTING, pointOfSail, pointsOffWind, speedRange } from './sailing.js';
 import { crewTaskTurns } from './time-scale.js';
+import { HELM, TURNING_ARCS_RULE, headingAfterSwing, maxAfterBoxHauling, steeringOf } from './turning-arcs.js';
 import { CALM } from './wind.js';
 
 // Ways of moving that leave the ship without way under her own sails (rule N): oars, kedge, boats, under tow.
 const MODES_WITHOUT_WAY_UNDER_SAIL = ['oars', 'kedge', 'boats', 'towed'];
-const TURNING_ARCS_RULE = 'D.2.5';
 const SAIL_CHANGE_TURNS = 2;
 const SAIL_CHANGE_TURNS_INEXPERIENCED = 4;
 const INEXPERIENCED_QUALITIES = ['inexperienced', 'untrained'];
@@ -28,14 +28,22 @@ export function initialMovementState(ship) {
     // { toFullSail, effectiveTurn } while a change of sail is in hand (D.5.1).
     sailChange: null,
     isTacking: false,
+    // True for the game turn after she box-hauled (D.2.5).
+    hasBoxHauled: false,
   };
 }
 
 /**
- * What the ship may do in the coming turn: its speed range and its turning points. `rules` is the Set
- * of applied rules; `turn` matters only to crew assignment (M), whose men change station with the orders.
+ * What the ship may do in the coming turn: its speed range and its turning points, with its steering
+ * under turning arcs (D.2.5). `rules` is the Set of applied rules; `turn` matters only to crew assignment
+ * (M), whose men change station with the orders.
  */
 export function movementLimits(ship, state, wind, rules = new Set(), turn = 1) {
+  const limits = limitsUnderSail(ship, state, wind, rules, turn);
+  return rules.has(TURNING_ARCS_RULE) ? withSteering(limits, ship, state, wind, rules) : limits;
+}
+
+function limitsUnderSail(ship, state, wind, rules, turn) {
   const range = speedRange(ship, wind, {
     heading: state.heading,
     lastMove: state.lastMove,
@@ -52,6 +60,33 @@ export function movementLimits(ship, state, wind, rules = new Set(), turn = 1) {
     max: range.isDrifting ? range.max : speed.value,
     turningPoints: turning.value,
     working: [...range.working, !range.isDrifting && speed.line, turning.line].filter(Boolean),
+  };
+}
+
+const HELM_LINES = {
+  [HELM.steers]: null,
+  [HELM.barelyMakingWay]: ({ max, driftSpeed }) => `maximum ${max} mm, under twice her drifting speed of ${
+    driftSpeed} mm: barely making way, arcs two letters wider; she may box-haul`,
+  [HELM.sailsOnly]: ({ max, driftSpeed }) => `maximum ${max} mm, under her drifting speed of ${
+    driftSpeed} mm: no way on, she can only fall off under her sails, and lies a-hull`,
+  [HELM.none]: () => 'no sail standing: no way on, she cannot turn, and lies a-hull',
+  [HELM.headToWind]: () => 'head to wind: she turns on the spot',
+};
+
+function withSteering(limits, ship, state, wind, rules) {
+  const cap = maxAfterBoxHauling(ship, wind, rules);
+  const isCapped = state.hasBoxHauled && !limits.isDrifting && limits.max > cap;
+  const capped = isCapped ? { ...limits, max: cap } : limits;
+  const steering = steeringOf(ship, state, wind, rules, capped, sailsDrawing(ship, state));
+  const line = (text) => ({ rule: TURNING_ARCS_RULE, text });
+  return {
+    ...capped,
+    steering,
+    working: [
+      ...limits.working,
+      isCapped && line(`she box-hauled last turn: at most twice her drifting speed, ${cap} mm`),
+      HELM_LINES[steering.helm] && line(HELM_LINES[steering.helm]({ max: capped.max, driftSpeed: steering.driftSpeed })),
+    ].filter(Boolean),
   };
 }
 
@@ -90,15 +125,15 @@ export const sailChangeTurns = (ship, rules) => crewTaskTurns(
   INEXPERIENCED_QUALITIES.includes(ship.quality) ? SAIL_CHANGE_TURNS_INEXPERIENCED : SAIL_CHANGE_TURNS, rules);
 
 /**
- * The movement fields of a ship's log once the turn is over. `context` is
- * { order, wind, turn, rules, newHeading }: newHeading is the heading set by hand under turning arcs.
+ * The movement fields of a ship's log once the turn is over. `context` is { order, wind, turn, rules,
+ * swingSide }: swingSide is the side, −1 for port or 1 for starboard, to which a ship lying a-hull head
+ * to wind or dead before it swings (D.2.5).
  */
-export function movementAtEndOfTurn(ship, state, { order, wind, turn, rules, newHeading }) {
+export function movementAtEndOfTurn(ship, state, { order, wind, turn, rules, swingSide }) {
   const makesNoWayUnderSail = MODES_WITHOUT_WAY_UNDER_SAIL.includes(order?.mode);
   const startedDrifting = pointOfSailNow(ship, state.heading, wind) === DRIFTING;
-  const heading = rules.has(TURNING_ARCS_RULE) || !order
-    ? newHeading ?? state.heading
-    : headingAfter(state.heading, order.turns);
+  const steered = order ? headingAfter(state.heading, order.turns) : state.heading;
+  const heading = order?.liesAHull ? headingAfterSwing(steered, wind.from, swingSide) : steered;
   const endsDrifting = pointOfSailNow(ship, heading, wind) === DRIFTING;
   return {
     heading,
@@ -106,6 +141,7 @@ export function movementAtEndOfTurn(ship, state, { order, wind, turn, rules, new
     lastMove: startedDrifting || !order || makesNoWayUnderSail ? 0 : totalMove(order.phaseMoves),
     pointOfSailLastTurn: pointOfSailNow(ship, state.heading, wind),
     isTacking: endsDrifting && !makesNoWayUnderSail && (state.isTacking || Boolean(order?.isTack)),
+    hasBoxHauled: Boolean(order?.boxHaul),
     ...sailStateAfter(ship, state, makesNoWayUnderSail ? null : order, turn, rules),
   };
 }

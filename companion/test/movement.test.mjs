@@ -94,7 +94,6 @@ test('turning: points by class and damage, penalties, limits, heading', () => {
   assert.equal(turningPoints(fifthRate, { ...intact, rudderLost: true }), 4);
   assert.equal(turningPoints(fifthRate, { ...intact, wheelLost: true }), 6);
   assert.equal(turnPenalty([{ phase: 1, points: 3 }], 200, new Set(['D.2.1'])), 30);
-  assert.equal(turnPenalty([{ phase: 1, points: 3 }], 200, new Set(['D.2.5'])), 0);
   const threeTurns = [{ phase: 1, points: 1 }, { phase: 2, points: 1 }, { phase: 3, points: 7 }];
   assert.equal(orderProblems({ distance: 50, turns: threeTurns }, { min: 0, max: 300, turningPoints: 8 }, noRules).length, 2);
   assert.equal(headingAfter(30, [{ phase: 1, points: 4 }]), 2);
@@ -124,13 +123,6 @@ test('a turn runs from orders through five phases to the record', () => {
   assert.deepEqual(state.orders, {});
   assert.deepEqual(pickMovement(state.ships.a), { heading: 15, lastMove: 153, pointOfSailLastTurn: 'QR' });
   assert.equal(gameState(undo(game)).turn, 2);
-});
-
-test('under turning arcs the heading is set by hand at the end of the turn', () => {
-  let game = { rules: ['D.2.5'], wind: { strength: 'Gentle breeze', from: NORTH }, ships: [fifthRate], events: [] };
-  game = lockOrders(game, { a: movementOrder(200) });
-  game = endTurn(game, { a: 9 });
-  assert.equal(gameState(game).ships.a.heading, 9);
 });
 
 test('the wind check opens turn 11 and leads to the orders', () => {

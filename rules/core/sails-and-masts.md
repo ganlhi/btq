@@ -61,7 +61,7 @@ The house rule printed as "D.1.4" restates this and fixes the order of operation
   - speed is reduced by **25%**, in addition to the speed lost with the mast's sails;
   - turning points are **halved** (round to nearest whole number);
   - the source adds "if firing through the masts, check the fire rules to see if any fires are caused", but the fire rules contain no such check; by decision (gap Q9, [open questions](../source-discrepancies.md#open-questions-gaps-in-the-source)) firing through a fallen mast has **no effect**.
-- **E.2.6** On the game turn after a ship loses **all** its standing masts it begins to turn its bow into the wind and moves at drifting speed until jury rigged.
+- **E.2.6** On the game turn after a ship loses **all** its standing masts it begins to turn its bow into the wind and moves at drifting speed until jury rigged. Under house rule D.2.5 it swings beam-on instead ([lying a-hull](../house-rules/movement.md#little-or-no-way-on)).
 - **E.2.7** A totally dismasted ship deducts **50%** from all gunnery rolls, even after it is jury rigged.
 - **E.2.8** When the lower portion of a full mast is hit and the mast is fouled, roll d6 for the number of turns the crew needs to cut the wreckage free:
 

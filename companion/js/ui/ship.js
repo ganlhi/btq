@@ -9,6 +9,7 @@ import { SIDES, damageReadout, gunLabel, gunsBySide, shipStats } from '../rules/
 import { actionContext, offeredActions } from './action-screen.js';
 import { ConfirmButton, Field, NumberInput, Select, Stepper, Working } from './components.js';
 import { GameBar } from './game-bar.js';
+import { phaseLine } from './phase-line.js';
 
 const SIDE_LABELS = { port: 'Port', starboard: 'Starboard', bow: 'Bow', stern: 'Stern' };
 const SPILLING_WIND_RULE = 'D.6.8';
@@ -133,8 +134,8 @@ function MovementCard({ game, ship, state, table, onChange }) {
   return html`<section class="card">
     <div class="row"><h3 class="grow">Movement this turn</h3>
       <span class="muted num">${totalMove(order.phaseMoves)} mm</span></div>
-    <div class="row">${order.phaseMoves.map((move, index) => html`
-      <span class="pill ${index === phase - 1 ? 'flag' : ''}">${index + 1}: ${move} mm${turnAfter(order, index + 1)}</span>`)}</div>
+    <div class="row wrap">${order.phaseMoves.map((_, index) => html`
+      <span class="pill ${index === phase - 1 ? 'flag' : ''}">${index + 1}: ${phaseLine(order, index + 1)}</span>`)}</div>
     <div class="row wrap">
       ${new Set(game.rules).has(SPILLING_WIND_RULE) && html`
         <${Field} label="Spill the wind: this phase, mm"><${NumberInput} value=${spillTo} onChange=${setSpillTo} /><//>
@@ -146,10 +147,4 @@ function MovementCard({ game, ship, state, table, onChange }) {
         onConfirm=${() => onChange(changeOrder(game, ship.id, withMoves(afterStopping(order.phaseMoves, phase)), `stopped in phase ${phase}`))} />
     </div>
   </section>`;
-}
-
-function turnAfter(order, phase) {
-  const turn = order.turns.find((entry) => entry.phase === phase);
-  if (!turn) return '';
-  return `, then ${Math.abs(turn.points)} ${turn.points < 0 ? 'port' : 'starboard'}`;
 }

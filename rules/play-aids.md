@@ -61,6 +61,17 @@ Usage: [wind](core/wind.md#position-to-the-wind-c3-d11).
 
 A fan marked `00` at the centre and 1 to 10 points on each side, placed with its base line on the ship's bow (PDF p.102). Used to execute turns ([movement](core/movement.md#executing-a-turn-d22)) and to measure fire arcs ([gunnery](core/gunnery.md#eligibility-f2)). On the printed gauge the first 3 points each side are coloured and the 3-point sector carries a cannon symbol (presumably the 3-point broadside arc limit of F.2.4; the source does not explain it).
 
+## Turning arc strips
+
+For house rule D.2.5 ([turning arcs](house-rules/movement.md#making-the-turn)). One curved strip per arc letter, A to K, for starboard and for port; every notch is one point and shows the mm of the move used so far. Print at 100% and check the 100 mm scale bar. They are published with the official companion app and are a draft: the links always give the current version, which may be newer than the 2026-12-03 draft this wiki describes.
+
+| Scale | Strips | Laser file | Overview sheet |
+|---|---|---|---|
+| 1/1200 | [PDF, A4](https://linusnapoleonicshipyard.github.io/btq-companion/docs/btq-arc-strips-1-1200-A4.pdf) | [SVG](https://linusnapoleonicshipyard.github.io/btq-companion/docs/btq-arc-strips-1-1200.svg) | [PDF, A4](https://linusnapoleonicshipyard.github.io/btq-companion/docs/btq-turning-arcs-1-1200-A4.pdf) |
+| 1/700 | [PDF, A3](https://linusnapoleonicshipyard.github.io/btq-companion/docs/btq-arc-strips-1-700-A3.pdf) | [SVG](https://linusnapoleonicshipyard.github.io/btq-companion/docs/btq-arc-strips-1-700.svg) | [PDF, A3](https://linusnapoleonicshipyard.github.io/btq-companion/docs/btq-turning-arcs-1-700-A3.pdf) |
+
+The overview sheet draws all eleven arcs from one start point, with the distance table. It places the model's centre on the arc; this wiki uses the strips.
+
 ## Ship counters
 
 Printable 1/1200 ship cut-outs are provided so the game can be played without models.

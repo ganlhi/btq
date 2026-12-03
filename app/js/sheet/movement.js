@@ -1,4 +1,6 @@
-import { MAX_ARC_POINTS, MINIMUM_RADII, RADIUS_LADDER, SPEED_CHARTS, WINDS, arcLength } from '../../../shared/tables.js';
+import {
+  ARCS, ARC_SHIFTS, ARC_TURN_COST, BASE_ARCS, MAX_ARC_POINTS, SPEED_CHARTS, WINDS, arcLength,
+} from '../../../shared/tables.js';
 import { block, section, table, when } from './blocks.js';
 
 export function windSection() {
@@ -27,21 +29,23 @@ export function movementSection(ctx) {
   const turnCost = ctx.has('D.2.1') ? '5% of speed {D.2.1}' : `${ctx.distance(15)} mm`;
   return section('Movement',
     block('Speed',
-      `**Max** = lower of chart × sails left ÷ total and 2 × last move${usesArcs ? '' : '; then minus turns'}.`,
+      '**Max** = lower of chart × sails left ÷ total and 2 × last move; then minus turns.',
       '**Min** = ½ last move.',
       usesArcs
-        ? '{D.2.5} **Turns:** along an arc, see Turning arcs.'
+        ? `{D.2.5} **Turns:** round an arc, within turning points. Per point: ${percent(ARC_TURN_COST.towardsWind)} of max towards the wind, ${percent(ARC_TURN_COST.awayFromWind)} away.`
         : `**Turns:** ${turnCost} per point. At most 2 turns, within turning points. Pivot at the stern.`,
       'Turn 1: 0 to chart max. From rest: up to ½ chart max.',
       '**Full sail:** × 2.5; sail hits doubled; change takes 2 turns (inexp. 4). Not after losing a full mast.'),
     when(usesArcs, ...turningArcBlocks(ctx)),
     block('Tacking',
       usesArcs
-        ? '{D.2.5} Beat one turn first (6–7 points; fore-and-aft 5), arc into the drifting sector, turn in place through the wind; cannot abandon.'
+        ? '{D.2.5} Beat one turn first (6–7 points; fore-and-aft 5), then turn max points into the wind each turn, on the spot about her centre: no arc, no turn cost; cannot abandon.'
         : 'Beat one turn first (6–7 points; fore-and-aft 5), then turn max points into the wind each turn; cannot abandon.',
       'Through the wind: move up to ½ beating speed.',
       '**Not** with a mast section, rudder or wheel lost, or in Light breeze or less. Wearing is free.',
-      '**In irons:** decelerate fully; next turn must turn away from the wind.',
+      usesArcs
+        ? '{D.2.5} **In irons:** decelerate fully; next turn falls off on the spot to beating on her old tack, then sails from rest.'
+        : '**In irons:** decelerate fully; next turn must turn away from the wind.',
       when(ctx.has('D.2.4'), '{D.2.4} Caught in irons: d100 1–30 lose a sail.')),
     block(alwaysPhased ? 'Phased: every turn {D.6.9}' : 'Phased (either player may call)',
       phasedSplit(usesArcs, alwaysPhased),
@@ -58,7 +62,7 @@ export function movementSection(ctx) {
 
 function phasedSplit(usesArcs, alwaysPhased) {
   if (usesArcs) {
-    return '{D.2.5} 5 segments of move ÷ 5, largest first. Each: turn one way, then straight. Arc within the segment; if 1 point does not fit, it carries over.';
+    return '{D.2.5} All turns ordered up front. 5 segments of move ÷ 5 (after turn cost), largest first. Each: turn first, then straight. Arc within the segment; if 1 point does not fit, it carries over. Tack: points split over 5, largest first.';
   }
   if (alwaysPhased) {
     return '{D.6.9} 5 segments of move ÷ 5 (after turn penalty), largest first. Turns at the end of a segment; at most 2.';
@@ -66,24 +70,26 @@ function phasedSplit(usesArcs, alwaysPhased) {
   return '5 segments. No turn: move ÷ 5. Turn in 1: ÷ 4. In 2 (max): ÷ 3. No forward move in a turn segment.';
 }
 
+const percent = (share) => `${share * 100}%`;
+const signed = (shift) => (shift > 0 ? `+${shift}` : `−${-shift}`);
+
 function turningArcBlocks(ctx) {
-  const radii = RADIUS_LADDER.map(ctx.distance);
-  const pointRows = Array.from({ length: MAX_ARC_POINTS }, (_, i) =>
-    [i + 1, ...radii.map((radius) => arcLength(i + 1, radius))]);
+  const points = Array.from({ length: MAX_ARC_POINTS }, (_, index) => index + 1);
+  // The official 1/700 strips work each distance from the converted radius, not from the 1/1200 distance.
+  const arcRows = ARCS.map(([letter, radius]) =>
+    [letter, ctx.distance(radius), ...points.map((count) => arcLength(count, ctx.distance.exact(radius)))]);
   return [
     block('Turning arcs {D.2.5}',
-      'Minimum radius (mm) by total move and agility (undamaged turning points):',
-      table(['Move up to', '3–4', '5–6', '7–8', '9–10'],
-        MINIMUM_RADII.map((row) => row.map(ctx.distance))),
-      'Faster: last row. **+1 step each:** wheel gone, rudder gone, fouled mast, turning towards the wind (wearing: only after the stern passes it).',
-      `Steps: ${radii.join(', ')}. Past the last: straight only.`,
-      'Larger radius always allowed. Arc length counts as movement. No cap on points or turns. Rear base corner inside the turn follows the arc.',
-      when(ctx.has('M'), 'Crew shortage scales agility (below 3: column 3–4).')),
-    block('Arc length by points and radius (mm) {D.2.5}', table(['', ...radii], pointRows)),
-    block('Drifting turns {D.2.5}',
-      'Turns in place about its centre: agility per turn (rudder ½, wheel −25%, fouled mast ½).',
-      '**Phased:** drift and points split over 5, largest first. Entering: rest of segment lost, then drift. Leaving: next segment up to (½ beating) ÷ 5.',
-      '**Unphased:** entering ends the move, drift next turn. Leaving: drift this turn, then up to ½ beating.'),
+      '**Base arc:**',
+      table(['Class', 'Arc'], BASE_ARCS.map(([classes, , letter]) => [classes, letter])),
+      `**Per point:** towards the wind ${signed(ARC_SHIFTS.towardsWind)}, away ${signed(ARC_SHIFTS.awayFromWind)}; barely making way ${signed(ARC_SHIFTS.barelyMakingWay)}; wheel ${signed(ARC_SHIFTS.wheelLost)}; head canvas lost, turning away ${signed(ARC_SHIFTS.headCanvasLostTurningAway)}; after canvas lost, turning towards ${signed(ARC_SHIFTS.afterCanvasLostTurningTowards)}. A to K only. **Rudder:** always K.`,
+      'Head canvas: jib or a foremast section. After canvas: driver or a section of the aftermost mast.',
+      'Strip inside the turn, tail against the base, START at her bow; slide her to the notch. The arc counts as movement. Any number of turns.'),
+    block('Arc radius and mm used, by points {D.2.5}', table(['', 'R', ...points], arcRows)),
+    block('Little or no way on {D.2.5}',
+      '**Max under 2 × D:** barely making way. May box-haul instead: up to 2 points either way on the spot, no move; next turn at most 2 × D.',
+      '**Max under D, or dismasted:** no helm. With a sail standing: up to 2 points a turn away from the wind, on the spot.',
+      '**Lying a-hull:** without way, at the end of the turn she swings 1 point towards beam-on (dead before the wind: random side).'),
   ];
 }
 

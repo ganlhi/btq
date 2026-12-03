@@ -11,7 +11,7 @@ export function createContext(rules, nations) {
     has,
     nations,
     plays: (nationId) => nations.some((nation) => nation.id === nationId),
-    distance: (value) => Math.round(value * scale),
+    distance: Object.assign((value) => Math.round(value * scale), { exact: (value) => value * scale }),
     speed: (value) => Math.round((value * scale) / speedDivisor),
     nbcf: (factor) => factor * (has('P.5') ? SHORT_TURN_NBCF_FACTOR : 1),
   };

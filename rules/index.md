@@ -14,7 +14,7 @@ Age of Sail naval warfare rules for 1/1200 and 1/700 miniatures (Revolutionary a
 |---|---|---|
 | [`core/`](#core-rules) | The standard game: Barry J. Fox's rules, including the rules the source marks optional | core / optional |
 | [`variants/`](#variants) | Alternative modes that replace parts of the core game | variant |
-| [`house-rules/`](#house-rules) | Linus Spjutsberg's optional additions (2025 inline rules and 2026 Appendix Z), plus the user's own D.2.5 and D.6.9 | house-rule |
+| [`house-rules/`](#house-rules) | Linus Spjutsberg's optional additions (2025 inline rules and 2026 Appendix Z), plus the companion app's D.2.5 and the user's own D.6.9 | house-rule |
 | [`tables/`](#reference-tables) | Large lookup tables used by the rules | reference |
 | [`data/`](#data) | Ship lists, orders of battle, scenarios, vessel types | data |
 | root | [Glossary](glossary.md), [play aids](play-aids.md), [source discrepancies](source-discrepancies.md) | reference |

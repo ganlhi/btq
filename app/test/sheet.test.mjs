@@ -56,14 +56,17 @@ test('distances convert to 1/700', () => {
 
 test('turning arcs replace the core turning rules', () => {
   const arcs = sheetText(['D.2.5']);
-  assert.doesNotMatch(arcs, /mm per point\. At most|Pivot at the stern|÷ 4|turning 50%|turning ½/);
+  assert.doesNotMatch(arcs, /mm per point\. At most|Pivot at the stern|÷ 4|bow to wind/);
+  assert.match(arcs, /5% of max towards the wind, 2\.5% away/);
+  assert.match(arcs, /turning 50%, arc K/);
 });
 
-test('turning arcs cannot be combined with the short turn', () => {
-  assert.deepEqual([...effectiveRules(new Set(['P.5', 'D.2.5']))], ['P.5']);
+test('arc distances at 1/700 are worked from the converted radius, as on the official strips', () => {
+  assert.match(sheetText(['D.2.5']), /\["F",71,14,28,42,56,70,84,98,112,125,139\]/);
+  assert.match(sheetText(['D.2.5', 'A.2']), /\["F",122,24,48,72,96,119,143,167,191,/);
 });
 
 test('the 5% turn penalty yields to turning arcs only when they are applied', () => {
   assert.deepEqual([...effectiveRules(new Set(['D.2.1', 'D.2.5']))], ['D.2.5']);
-  assert.deepEqual([...effectiveRules(new Set(['D.2.1', 'D.2.5', 'P.5']))], ['D.2.1', 'P.5']);
+  assert.deepEqual([...effectiveRules(new Set(['D.2.1', 'P.5']))], ['D.2.1', 'P.5']);
 });

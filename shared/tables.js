@@ -164,20 +164,45 @@ export const SHIP_CLASSES = [
   { name: 'Gunboat', turn: 10, sails: 1, depth: '1', rank: 8, volley: '1d3' },
 ];
 
-// Turning arcs (D.2.5): radius ladder in mm, and minimum radius by total speed for
-// agility 3–4, 5–6, 7–8 and 9–10. Each row starts with its band's upper speed in mm.
-export const RADIUS_LADDER = [30, 40, 55, 70, 90, 120, 155, 200];
-
-export const MINIMUM_RADII = [
-  [100, 40, 30, 30, 30],
-  [200, 55, 40, 30, 30],
-  [300, 70, 55, 40, 30],
-  [400, 90, 70, 55, 40],
-  [500, 120, 90, 70, 55],
-  [600, 120, 120, 90, 70],
+// Turning arcs (D.2.5): the arcs from tightest to widest, with their radius in mm at 1/1200.
+export const ARCS = [
+  ['A', 22], ['B', 28], ['C', 35], ['D', 45], ['E', 56], ['F', 71], ['G', 89], ['H', 112], ['I', 141], ['J', 178], ['K', 224],
 ];
 
 export const MAX_ARC_POINTS = 10;
 
-/** Length of an arc, rounded up, in the radius's unit (32 points to the full circle). */
-export const arcLength = (points, radius) => Math.ceil((points * Math.PI * radius) / 16);
+/** Distance used by a turn of `points` round an arc of `radius`, to the nearest unit (32 points to the circle). */
+export const arcLength = (points, radius) => Math.round((points * Math.PI * radius) / 16);
+
+// Base arc by row of the turning-points table (D.2.1): classes, turning points, arc.
+export const BASE_ARCS = [
+  ['1st and 2nd rates', '3–4', 'H'],
+  ['3rd and 4th rates', '5–6', 'G'],
+  ['Large frigates, razees, 5th rates, hemenas', '7–8', 'F'],
+  ['6th rates', '9', 'F'],
+  ['Sloops, xebecs, turumas, udemas, brigs, snows', '9', 'E'],
+  ['All others', '10', 'B'],
+];
+
+const SIXTH_RATE = '6th rate';
+
+/** The base arc of a class, from its name and its turning points (D.2.1). */
+export function baseArc(className, turningPoints) {
+  if (turningPoints <= 4) return 'H';
+  if (turningPoints <= 6) return 'G';
+  if (turningPoints <= 8 || className === SIXTH_RATE) return 'F';
+  return turningPoints === 9 ? 'E' : 'B';
+}
+
+// Letters added to the base arc, in the order of the wiki's shift table; a lost rudder makes it the widest arc.
+export const ARC_SHIFTS = {
+  towardsWind: -1,
+  awayFromWind: 1,
+  barelyMakingWay: 2,
+  wheelLost: 2,
+  headCanvasLostTurningAway: 3,
+  afterCanvasLostTurningTowards: 2,
+};
+
+// Share of the speed lost per point turned towards the wind and away from it.
+export const ARC_TURN_COST = { towardsWind: 0.05, awayFromWind: 0.025 };

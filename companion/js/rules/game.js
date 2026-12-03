@@ -12,12 +12,13 @@ import { initialFireState } from './fire.js';
 import { initialFireshipState, selfDestructionAtEndOfTurn } from './fireships.js';
 import { resolveShotChange } from './gunnery.js';
 import { initialGunneryState } from './gunnery-state.js';
-import { initialMovementState, movementAtEndOfTurn } from './movement.js';
-import { anchoringAtEndOfTurn, initialAnchoringState } from './shallow-water.js';
+import { initialMovementState, movementAtEndOfTurn, movementLimits } from './movement.js';
+import { anchoringAtEndOfTurn, initialAnchoringState, isHeldFast } from './shallow-water.js';
 import { SIDES } from './ship-stats.js';
 import { STATUSES } from './statuses.js';
 import { resolveEndOfTurn } from './ship-upkeep.js';
-import { isWindCheckTurn, windAfterCheck } from './wind.js';
+import { TURNING_ARCS_RULE, liesAHull } from './turning-arcs.js';
+import { CALM, isWindCheckTurn, windAfterCheck } from './wind.js';
 
 export { STATUSES };
 const ACTIVE = STATUSES[0];
@@ -143,7 +144,8 @@ export function saveOrder(game, shipId, order) {
 
 /**
  * Locks the orders and opens phase 1. `orders` holds every ship's order, automatic ones included.
- * Ordered changes of shot take effect now: those batteries do not fire this turn (F.1.3).
+ * Ordered changes of shot take effect now: those batteries do not fire this turn (F.1.3). Under turning
+ * arcs each order is marked `liesAHull` when its ship will swing beam-on at the end of the turn (D.2.5).
  */
 export function lockOrders(game, orders) {
   const state = gameState(game);
@@ -155,11 +157,24 @@ export function lockOrders(game, orders) {
   ]).filter((change) => change.working.length > 0);
   return record(game, {
     type: 'lockOrders',
-    game: { orders, stage: { name: STAGES.phase, phase: 1 } },
+    game: { orders: rules.has(TURNING_ARCS_RULE) ? withShipsLyingAHull(game, state, orders, rules) : orders, stage: { name: STAGES.phase, phase: 1 } },
     ships: changes.reduce((ships, change) => ({ ...ships, [change.shipId]: { ...ships[change.shipId], ...change.fields } }), {}),
     ...(changes.length > 0 && { working: changes.flatMap((change) => change.working) }),
     summary: 'Orders locked and revealed',
   });
+}
+
+/** A ship without way, under her own sails and held by nothing, lies a-hull: not in a calm, which has no wind to swing her. */
+function withShipsLyingAHull(game, state, orders, rules) {
+  const isLeftToTheWind = (ship) => {
+    const shipState = state.ships[ship.id];
+    const order = orders[ship.id];
+    const isHeld = isHeldFast(shipState) || shipState.fouledWith.length > 0 || shipState.grappledTo.length > 0;
+    return order && !order.mode && !isHeld && state.wind.strength !== CALM
+      && liesAHull(order, movementLimits(ship, shipState, state.wind, rules, state.turn).steering);
+  };
+  return Object.fromEntries(game.ships.filter((ship) => orders[ship.id])
+    .map((ship) => [ship.id, { ...orders[ship.id], liesAHull: isLeftToTheWind(ship) }]));
 }
 
 /** The crew stations ordered for the turn (M.4); nothing when the order has none or they are unchanged. */
@@ -207,17 +222,17 @@ export function nextPhase(game) {
 }
 
 /**
- * Closes the turn (step H). `headings` gives the new heading of the ships whose turns were not
- * ordered in the app (turning arcs, D.2.5), keyed by ship id.
+ * Closes the turn (step H). `swingSides` gives the side, −1 for port or 1 for starboard, to which each
+ * ship lying a-hull head to wind or dead before it swings (D.2.5), keyed by ship id.
  */
-export function endTurn(game, headings = {}) {
+export function endTurn(game, swingSides = {}) {
   const state = gameState(game);
   const rules = new Set(game.rules);
   const time = { turn: state.turn, phase: PHASES_PER_TURN };
   const upkeep = activeShips(game, state).map((ship) => upkeepAtEndOfTurn(ship, state.ships[ship.id], time));
   const ships = Object.fromEntries(activeShips(game, state).map((ship, index) => [ship.id, {
     ...movementAtEndOfTurn(ship, state.ships[ship.id], {
-      order: state.orders[ship.id], wind: state.wind, turn: state.turn, rules, newHeading: headings[ship.id],
+      order: state.orders[ship.id], wind: state.wind, turn: state.turn, rules, swingSide: swingSides[ship.id],
     }),
     ...upkeep[index].fields,
   }]));

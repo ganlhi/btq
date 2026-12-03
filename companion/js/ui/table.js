@@ -3,28 +3,27 @@ import { COMPASS_POINTS } from '../rules/compass.js';
 import { MODES } from '../rules/auxiliary-movement.js';
 import { STAGES, activeShips, checkWind, endTurn, gameState, lockOrders, nextPhase } from '../rules/game.js';
 import { driftOrder, movementLimits, movementOrder } from '../rules/movement.js';
-import { totalMove } from '../rules/orders.js';
+import { headingAfter, totalMove } from '../rules/orders.js';
+import { swingsEitherWay } from '../rules/turning-arcs.js';
 import { damageReadout, gunsBySide, shipStats } from '../rules/ship-stats.js';
 import { isHeldFast } from '../rules/shallow-water.js';
 import { CALM } from '../rules/wind.js';
-import { ConfirmButton, Field, Pips, RollInput, Select } from './components.js';
+import { ConfirmButton, Field, Pips, RollInput, Segmented } from './components.js';
 import { ChecksDue } from './checks-due.js';
 import { GameBar } from './game-bar.js';
+import { phaseLine } from './phase-line.js';
 
-const TURNING_ARCS_RULE = 'D.2.5';
-const compassOptions = COMPASS_POINTS.map((name, index) => [index, name]);
+const SIDES_TO_SWING = [[-1, 'Port'], [1, 'Starboard']];
 const sum = (numbers) => numbers.reduce((total, number) => total + number, 0);
 const percent = (value) => `${Math.round(value)}%`;
 
 export function TableScreen({ game, onChange, onOpenRules }) {
   const table = gameState(game);
-  const usesArcs = game.rules.includes(TURNING_ARCS_RULE);
-  // Headings set by hand at the end of the turn, under turning arcs.
-  const [headings, setHeadings] = useState({});
+  // Side to which each ship lying a-hull head to wind or dead before it swings (D.2.5): { [shipId]: -1 | 1 }.
+  const [swingSides, setSwingSides] = useState({});
   const automaticOrders = automaticOrdersOf(game, table);
   const stageLine = (ship) => html`<${StageLine} game=${game} ship=${ship} table=${table} isAutomatic=${Boolean(automaticOrders[ship.id])}
-    asksHeading=${usesArcs} heading=${headings[ship.id] ?? table.ships[ship.id].heading}
-    onHeading=${(heading) => setHeadings({ ...headings, [ship.id]: heading })} />`;
+    swingSide=${swingSides[ship.id]} onSwingSide=${(side) => setSwingSides({ ...swingSides, [ship.id]: side })} />`;
 
   return html`
     <${GameBar} game=${game} title=${game.name} onChange=${onChange} onOpenRules=${onOpenRules} />
@@ -38,7 +37,7 @@ export function TableScreen({ game, onChange, onOpenRules }) {
     <${ChecksDue} game=${game} table=${table} onChange=${onChange} />
     <footer class="foot">
       <a class="button" href="#games">All games</a>
-      <${StageFooter} game=${game} table=${table} automaticOrders=${automaticOrders} headings=${headings} onChange=${onChange} />
+      <${StageFooter} game=${game} table=${table} automaticOrders=${automaticOrders} swingSides=${swingSides} onChange=${onChange} />
     </footer>`;
 }
 
@@ -55,7 +54,7 @@ function automaticOrdersOf(game, table) {
   return Object.fromEntries(entries.filter(Boolean));
 }
 
-function StageFooter({ game, table, automaticOrders, headings, onChange }) {
+function StageFooter({ game, table, automaticOrders, swingSides, onChange }) {
   const { stage, turn } = table;
   if (stage.name === STAGES.wind) return html`<${WindCheck} game=${game} onChange=${onChange} />`;
   if (stage.name === STAGES.orders) {
@@ -72,12 +71,22 @@ function StageFooter({ game, table, automaticOrders, headings, onChange }) {
       <span class="grow muted">Phase ${stage.phase}: move the ships as shown, then grapple, fire and check damage.</span>
       <button type="button" class="flag" onClick=${() => onChange(nextPhase(game))}>End phase ${stage.phase}</button>`;
   }
+  const undecided = activeShips(game, table).filter((ship) => swingsToEitherSide(ship, table) && !swingSides[ship.id]);
   return html`
-    <span class="grow muted">${game.rules.includes(TURNING_ARCS_RULE)
-      ? 'Set each ship\'s new heading, then end the turn.'
+    <span class="grow muted">${undecided.length > 0
+      ? `Choose the side ${undecided.map((ship) => ship.name).join(', ')} swings to, then end the turn.`
       : 'Headings follow the ordered turns.'}</span>
-    <${ConfirmButton} label="End turn ${turn}" question="Once ended, this turn can no longer be undone."
-      onConfirm=${() => onChange(endTurn(game, headings))} />`;
+    ${undecided.length > 0
+      ? html`<button type="button" disabled>End turn ${turn}</button>`
+      : html`<${ConfirmButton} label="End turn ${turn}" question="Once ended, this turn can no longer be undone."
+          onConfirm=${() => onChange(endTurn(game, swingSides))} />`}`;
+}
+
+/** True for a ship lying a-hull whose swing has no nearer side: the players settle it with a die (D.2.5). */
+function swingsToEitherSide(ship, table) {
+  const order = table.orders[ship.id];
+  return Boolean(order?.liesAHull)
+    && swingsEitherWay(headingAfter(table.ships[ship.id].heading, order.turns), table.wind.from);
 }
 
 function WindCheck({ game, onChange }) {
@@ -129,8 +138,8 @@ function ShipCard({ gameId, ship, state, stageLine }) {
   </div>`;
 }
 
-/** What the current stage asks of one ship: its order, its move for the phase, its new heading. */
-function StageLine({ game, ship, table, isAutomatic, asksHeading, heading, onHeading }) {
+/** What the current stage asks of one ship: its order, its move for the phase, the side it swings to. */
+function StageLine({ game, ship, table, isAutomatic, swingSide, onSwingSide }) {
   const { stage } = table;
   const order = table.orders[ship.id];
   const keepCardClosed = (event) => event.stopPropagation();
@@ -143,18 +152,12 @@ function StageLine({ game, ship, table, isAutomatic, asksHeading, heading, onHea
   }
   if (!order) return null;
   if (stage.name === STAGES.phase) {
-    return html`<p><b>Phase ${stage.phase}:</b> move ${order.phaseMoves[stage.phase - 1]} mm${turnAfter(order, stage.phase)}.</p>`;
+    return html`<p><b>Phase ${stage.phase}:</b> ${phaseLine(order, stage.phase)}.</p>`;
   }
   if (stage.name !== STAGES.record) return null;
   return html`<div class="row" onClick=${keepCardClosed}>
-    <span class="grow">Moved ${totalMove(order.phaseMoves)} mm.</span>
-    ${asksHeading && html`<${Field} label="New heading"><${Select} value=${heading} options=${compassOptions}
-      onChange=${(chosen) => onHeading(Number(chosen))} aria-label="New heading of ${ship.name}" /><//>`}
+    <span class="grow">Moved ${totalMove(order.phaseMoves)} mm.${order.liesAHull ? ' Lying a-hull: she swings 1 point towards beam-on.' : ''}</span>
+    ${swingsToEitherSide(ship, table) && html`<${Field} label="Swings to (any die: odd port, even starboard)">
+      <${Segmented} value=${swingSide} options=${SIDES_TO_SWING} onChange=${onSwingSide} /><//>`}
   </div>`;
-}
-
-function turnAfter(order, phase) {
-  const turn = order.turns.find((entry) => entry.phase === phase);
-  if (!turn) return '';
-  return `, then turn ${Math.abs(turn.points)} ${Math.abs(turn.points) === 1 ? 'point' : 'points'} to ${turn.points < 0 ? 'port' : 'starboard'}`;
 }

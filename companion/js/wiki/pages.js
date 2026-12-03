@@ -49,11 +49,14 @@ export function resolveLink(fromPage, href) {
   return anchor ? `${page}#${anchor}` : page;
 }
 
+// A link with a scheme leaves the wiki (the play aids published with the official companion app).
+const EXTERNAL_LINK = /^[a-z]+:/;
+
 /** GitHub-style heading anchors, which is what the wiki's links use. */
 export const slugify = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replaceAll(' ', '-');
 
 /**
- * Returns render(page, { meta, body }, isApplied) → HTML. Links carry their location in `data-wiki`.
+ * Returns render(page, { meta, body }, isApplied) → HTML. Links within the wiki carry their location in `data-wiki`.
  * `isApplied(ruleId)`, when given, answers true or false for a rule of the catalogue and undefined for
  * anything else; house-rule headings then show whether their rule is applied.
  */
@@ -70,6 +73,11 @@ export function wikiRenderer(markdownIt) {
   rules.heading_close = (tokens, index, options, env, self) =>
     appliedMarkers(headingText(tokens[index - 1]), env.isApplied) + self.renderToken(tokens, index, options);
   rules.link_open = (tokens, index, options, env, self) => {
+    if (EXTERNAL_LINK.test(tokens[index].attrGet('href'))) {
+      tokens[index].attrSet('target', '_blank');
+      tokens[index].attrSet('rel', 'noopener');
+      return self.renderToken(tokens, index, options);
+    }
     const location = resolveLink(env.page, tokens[index].attrGet('href'));
     tokens[index].attrSet('href', `#rules/${location}`);
     tokens[index].attrSet('data-wiki', location);

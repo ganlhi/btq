@@ -1,6 +1,5 @@
 // Every selectable rule. Ids are the wiki's rule ids; the sheet builders test them with ctx.has(id).
 // `requires`: needs another rule on. `noEffectWith`: meaningless while that rule is on.
-// `forbiddenWith`: the wiki forbids combining them.
 
 export const CHOICES = [
   {
@@ -77,7 +76,7 @@ export const TOGGLE_GROUPS = [
     title: 'Movement',
     options: [
       { id: 'D.2.4', name: 'In irons: 30% risk of losing a sail' },
-      { id: 'D.2.5', name: 'Turning arcs', hint: 'Own house rule', forbiddenWith: 'P.5' },
+      { id: 'D.2.5', name: 'Turning arcs', hint: 'Experimental' },
       { id: 'D.6.8', name: 'Spilling the wind' },
       { id: 'D.6.9', name: 'Always phased movement', hint: 'Own house rule' },
       { id: 'K.4', name: 'Ramming' },
@@ -146,9 +145,6 @@ export function unavailableReason(option, selected) {
   }
   if (option.noEffectWith && isActive(option.noEffectWith, selected)) {
     return `No effect with ${nameOf(option.noEffectWith)}`;
-  }
-  if (option.forbiddenWith && isActive(option.forbiddenWith, selected)) {
-    return `Cannot be combined with ${nameOf(option.forbiddenWith)}`;
   }
   return null;
 }

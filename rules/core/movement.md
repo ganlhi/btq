@@ -79,7 +79,7 @@ A ship may make up to **two** turns at any point of its movement in a game turn,
 
 Example: a Spanish 5th rate (8 points) quarter-reaching in a gentle breeze has a chart maximum of 389 mm and moved 200 mm last turn → range 100–389 mm. Using 6 points costs 6 × 15 = 90 mm → range 100–299 mm. The player moves 100 mm, turns 4 points to starboard, moves 150 mm, turns 2 more points: 250 mm total, legal.
 
-House rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)) replaces this turning system.
+House rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)) replaces the pivot, the two-turn limit and the speed penalty; the turning points still apply.
 
 ### Stopped ships (D.2.4)
 

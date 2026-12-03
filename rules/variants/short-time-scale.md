@@ -24,4 +24,4 @@ Apply all of the following:
 9. Multiply all Nationality Boarding Casualty Factors by **three**.
 10. A ship may not turn more than **50%** of its maximum turning points in any one movement segment.
 
-This variant may not be combined with house rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)).
+This variant may be combined with house rule D.2.5 ([turning arcs](../house-rules/movement.md#turning-arcs-d25)): the arcs keep their size, so a phase is often shorter than one point of arc and the point [carries over](../house-rules/movement.md#turning-arcs-in-phased-movement). The combination is untested.
